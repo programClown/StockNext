@@ -97,10 +97,11 @@ public partial class App : Application
             }
 
             var main = Services.GetRequiredService<MainViewModel>();
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 main.RefreshStatus();
-                _ = main.Dashboard.ActivateAsync();
+                await main.Dashboard.ActivateAsync();
+                main.MarkPageLoaded("dashboard");
             });
 
             var args = Environment.GetCommandLineArgs();

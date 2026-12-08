@@ -64,6 +64,7 @@
             CollapseButtonPlacement="Header"
             Grid.Column="0"
             HorizontalAlignment="Left"
+            IsEnabled="{Binding !IsPageBusy}"
             SelectedKey="{Binding SidebarSelectedKey, Mode=TwoWay}"
             x:Name="Nav">
             <arc:Sidebar.Header>
@@ -205,6 +206,38 @@
             <views:SettingsView
                 DataContext="{Binding Settings}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettingsPage}" />
+
+            <!--  页面数据加载遮罩：切换页面时先渲染页面，再把加载工作盖住  -->
+            <Border
+                Background="{arc:ArcDesignTokenResource Scrim}"
+                IsVisible="{Binding IsPageBusy}"
+                ZIndex="10">
+                <Border
+                    Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                    HorizontalAlignment="Center"
+                    Padding="28,24"
+                    VerticalAlignment="Center"
+                    Width="300">
+                    <StackPanel Spacing="14">
+                        <arc:ProgressRing
+                            HorizontalAlignment="Center"
+                            IsIndeterminate="True" />
+                        <TextBlock
+                            Classes="body"
+                            FontWeight="Medium"
+                            HorizontalAlignment="Center"
+                            Text="{Binding PageLoadingText}" />
+                        <TextBlock
+                            Classes="hint"
+                            HorizontalAlignment="Center"
+                            Text="加载完成后才能切换页面"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Border>
         </Grid>
     </Grid>
 </arc:ArcWindow>

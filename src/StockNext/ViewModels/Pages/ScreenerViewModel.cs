@@ -48,14 +48,18 @@ public partial class ScreenerViewModel : ObservableObject
     [ObservableProperty] private string _conditionsText = "全市场扫描";
     [ObservableProperty] private bool _hasResult;
 
-    public async Task ActivateAsync()
+    public Task ActivateAsync(CancellationToken ct = default)
     {
+        // 首次进入不自动扫全市场：页面立刻可用，用户点「开始选股」再计算。
         if (!HasResult)
-            await RunAsync();
+            StatusText = "设置条件后点击「开始选股」。";
+        return Task.CompletedTask;
     }
 
     [RelayCommand]
-    private async Task RunAsync()
+    private Task RunAsync() => RunCoreAsync(CancellationToken.None);
+
+    private async Task RunCoreAsync(CancellationToken ct)
     {
         if (IsBusy)
             return;
@@ -65,9 +69,13 @@ public partial class ScreenerViewModel : ObservableObject
             IsBusy = true;
             StatusText = "正在扫描…";
             var request = BuildRequest();
-            var result = await _data.ScreenAsync(request, "手动筛选").ConfigureAwait(true);
+            var result = await _data.ScreenAsync(request, "手动筛选", ct).ConfigureAwait(true);
             Apply(result);
             StatusText = "选股完成";
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

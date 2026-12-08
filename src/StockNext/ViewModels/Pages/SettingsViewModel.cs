@@ -37,12 +37,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _environmentText = "—";
     [ObservableProperty] private bool _isBusy;
 
-    public async Task ActivateAsync()
+    public Task ActivateAsync(CancellationToken ct = default)
     {
+        // 设置页不重新探测 Python，避免切换时卡顿；状态取最近一次检测结果。
         Load(_store.Current);
-        var status = _data.Python.Status;
-        EnvironmentText = status.Message;
-        await Task.CompletedTask;
+        EnvironmentText = _data.Python.Status.Message;
+        return Task.CompletedTask;
     }
 
     [RelayCommand]

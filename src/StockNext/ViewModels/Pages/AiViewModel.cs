@@ -30,6 +30,7 @@ public partial class AiViewModel : ObservableObject
     private readonly IAiStrategyService _ai;
     private readonly StockDatabase _database;
     private AiStrategyPlan? _plan;
+    private bool _loaded;
 
     public AiViewModel(IAiStrategyService ai, StockDatabase database)
     {
@@ -61,14 +62,16 @@ public partial class AiViewModel : ObservableObject
     [ObservableProperty] private bool _hasPlan;
     [ObservableProperty] private bool _aiConfigured;
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
         AiConfigured = _ai.IsConfigured;
         StatusText = AiConfigured
             ? "已配置 AI 接口；生成后会保存到历史，并可一键载入策略工作台。"
             : "未配置 AI Key：当前用本地规则解析。到设置页填写 Base URL / Key / Model 可启用大模型。";
-        if (History.Count == 0)
-            await LoadHistoryAsync().ConfigureAwait(true);
+        if (_loaded)
+            return;
+        _loaded = true;
+        await LoadHistoryAsync(ct).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -167,10 +170,10 @@ public partial class AiViewModel : ObservableObject
         HasPlan = true;
     }
 
-    private async Task LoadHistoryAsync()
+    private async Task LoadHistoryAsync(CancellationToken ct = default)
     {
         History.Clear();
-        foreach (var record in await _database.ListAiIdeasAsync().ConfigureAwait(true))
+        foreach (var record in await _database.ListAiIdeasAsync(ct).ConfigureAwait(true))
             History.Add(new AiIdeaRow(record));
         OnPropertyChanged(nameof(HasHistory));
     }

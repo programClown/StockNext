@@ -57,17 +57,19 @@ public partial class DashboardViewModel : ObservableObject
 
     partial void OnIsIndexDownChanged(bool value) => OnPropertyChanged(nameof(IndexTone));
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
         if (_snapshot is null)
-            await RefreshAsync();
+            await RefreshCoreAsync(ct);
     }
 
     [RelayCommand]
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => RefreshCoreAsync(CancellationToken.None);
+
+    private async Task RefreshCoreAsync(CancellationToken ct)
     {
         AppLog.Write("dashboard refresh enter");
-        if (!await _gate.WaitAsync(0).ConfigureAwait(true))
+        if (!await _gate.WaitAsync(0, ct).ConfigureAwait(true))
         {
             AppLog.Write("dashboard refresh skipped (busy)");
             return;
@@ -77,11 +79,15 @@ public partial class DashboardViewModel : ObservableObject
         {
             IsBusy = true;
             StatusText = "正在刷新行情…";
-            var snapshot = await _data.GetMarketAsync().ConfigureAwait(true);
+            var snapshot = await _data.GetMarketAsync(ct).ConfigureAwait(true);
             AppLog.Write($"dashboard got snapshot source={snapshot.Source} index={snapshot.IndexValue} trend={snapshot.Trend.Count}");
             Apply(snapshot);
             StatusText = "已更新";
             AppLog.Write($"dashboard applied indexText={IndexValueText}");
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

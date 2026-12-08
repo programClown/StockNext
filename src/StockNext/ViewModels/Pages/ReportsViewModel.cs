@@ -13,6 +13,7 @@ public partial class ReportsViewModel : ObservableObject
 {
     private readonly ReportService _reports;
     private readonly IStockDataService _data;
+    private bool _loaded;
 
     public ReportsViewModel(ReportService reports, IStockDataService data)
     {
@@ -29,10 +30,12 @@ public partial class ReportsViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _hasSelection;
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
-        if (Reports.Count == 0)
-            await LoadListAsync();
+        if (_loaded)
+            return;
+        _loaded = true;
+        await LoadListAsync(ct).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -125,11 +128,11 @@ public partial class ReportsViewModel : ObservableObject
         }
     }
 
-    private async Task LoadListAsync()
+    private async Task LoadListAsync(CancellationToken ct = default)
     {
         var selectedId = SelectedReport?.Id;
         Reports.Clear();
-        foreach (var record in await _reports.ListAsync().ConfigureAwait(true))
+        foreach (var record in await _reports.ListAsync(ct).ConfigureAwait(true))
             Reports.Add(new ReportRow(record));
 
         if (Reports.Count > 0)
@@ -154,9 +157,9 @@ public partial class ReportsViewModel : ObservableObject
         _ = LoadContentAsync(value.Id);
     }
 
-    private async Task LoadContentAsync(string id)
+    private async Task LoadContentAsync(string id, CancellationToken ct = default)
     {
-        var record = await _reports.GetAsync(id).ConfigureAwait(true);
+        var record = await _reports.GetAsync(id, ct).ConfigureAwait(true);
         if (record is null)
             return;
         MarkdownText = record.Markdown;

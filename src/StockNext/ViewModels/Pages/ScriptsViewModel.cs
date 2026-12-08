@@ -62,27 +62,36 @@ public partial class ScriptsViewModel : ObservableObject
         OnPropertyChanged(nameof(EnvTone));
     }
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
         if (_activated)
             return;
         _activated = true;
         RefreshScripts();
-        await DetectAsync().ConfigureAwait(true);
+        // 环境在启动阶段已探测；这里只读取缓存状态并对照依赖，避免切换时再等一次 Python 探测。
+        ApplyStatus(_data.Python.Status);
+        StatusText = _data.Python.Status.Message;
+        await LoadDependenciesAsync(ct).ConfigureAwait(true);
     }
 
     [RelayCommand]
-    private async Task DetectAsync()
+    private Task DetectAsync() => DetectCoreAsync(CancellationToken.None);
+
+    private async Task DetectCoreAsync(CancellationToken ct)
     {
         try
         {
             IsBusy = true;
             StatusText = "正在检测 Python…";
-            var status = await _data.Python.DetectAsync().ConfigureAwait(true);
+            var status = await _data.Python.DetectAsync(ct).ConfigureAwait(true);
             ApplyStatus(status);
             StatusText = status.Message;
             RefreshScripts();
-            await LoadDependenciesAsync().ConfigureAwait(true);
+            await LoadDependenciesAsync(ct).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -123,13 +132,15 @@ public partial class ScriptsViewModel : ObservableObject
 
 
     [RelayCommand]
-    private async Task RefreshDependenciesAsync()
+    private Task RefreshDependenciesAsync() => RefreshDependenciesCoreAsync(CancellationToken.None);
+
+    private async Task RefreshDependenciesCoreAsync(CancellationToken ct)
     {
         try
         {
             IsCheckingDependencies = true;
             DependencySummary = "正在对照 requirements.txt…";
-            var statuses = await _data.Python.CheckDependenciesAsync().ConfigureAwait(true);
+            var statuses = await _data.Python.CheckDependenciesAsync(ct).ConfigureAwait(true);
             Dependencies.Clear();
             foreach (var status in statuses)
                 Dependencies.Add(new DependencyRow(status));
@@ -153,7 +164,7 @@ public partial class ScriptsViewModel : ObservableObject
         }
     }
 
-    private Task LoadDependenciesAsync() => RefreshDependenciesAsync();
+    private Task LoadDependenciesAsync(CancellationToken ct = default) => RefreshDependenciesCoreAsync(ct);
 
     [RelayCommand]
     private async Task InstallMissingAsync()

@@ -27,6 +27,7 @@ public partial class StrategyViewModel : ObservableObject
     private readonly Dictionary<string, StrategyStep> _steps = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _loadingSelection;
+    private bool _activated;
     private ScreenResult? _lastResult;
 
     public StrategyViewModel(IStockDataService data, ReportService reports, StockDatabase database)
@@ -70,16 +71,17 @@ public partial class StrategyViewModel : ObservableObject
     [ObservableProperty] private string _sourceText = "演示数据";
     [ObservableProperty] private bool _hasResult;
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
-        if (Strategies.Count > 0)
+        if (_activated)
             return;
+        _activated = true;
 
-        await LoadListAsync().ConfigureAwait(true);
+        await LoadListAsync(ct).ConfigureAwait(true);
         if (Strategies.Count > 0)
         {
             SelectedStrategy = Strategies[0];
-            await LoadAsync(Strategies[0].Id).ConfigureAwait(true);
+            await LoadCoreAsync(Strategies[0].Id, ct).ConfigureAwait(true);
         }
         else
         {
@@ -344,12 +346,14 @@ public partial class StrategyViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task LoadAsync(string? id)
+    private Task LoadAsync(string? id) => LoadCoreAsync(id, CancellationToken.None);
+
+    private async Task LoadCoreAsync(string? id, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(id))
             return;
 
-        var record = await _database.GetStrategyAsync(id).ConfigureAwait(true);
+        var record = await _database.GetStrategyAsync(id, ct).ConfigureAwait(true);
         if (record is null)
             return;
 
@@ -390,10 +394,10 @@ public partial class StrategyViewModel : ObservableObject
             New();
     }
 
-    private async Task LoadListAsync()
+    private async Task LoadListAsync(CancellationToken ct = default)
     {
         Strategies.Clear();
-        foreach (var record in await _database.ListStrategiesAsync().ConfigureAwait(true))
+        foreach (var record in await _database.ListStrategiesAsync(ct).ConfigureAwait(true))
             Strategies.Add(new StrategyRow(record));
     }
 

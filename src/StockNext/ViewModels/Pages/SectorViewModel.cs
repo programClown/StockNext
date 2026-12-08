@@ -62,23 +62,18 @@ public partial class SectorViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<string> _sankeyColumns = ["上游", "中游", "下游"];
     [ObservableProperty] private string _hotSectorText = string.Empty;
 
-    public async Task ActivateAsync()
+    public async Task ActivateAsync(CancellationToken ct = default)
     {
         if (_chain is null)
-            await SelectChainAsync(SelectedChainId);
+            await LoadAsync(SelectedChainId, ct);
     }
 
     [RelayCommand]
     private Task SelectChainAsync(string? id)
-    {
-        if (string.IsNullOrWhiteSpace(id))
-            return Task.CompletedTask;
-        SelectedChainId = id;
-        return LoadAsync(id);
-    }
+        => string.IsNullOrWhiteSpace(id) ? Task.CompletedTask : LoadAsync(id, CancellationToken.None);
 
     [RelayCommand]
-    private Task RefreshAsync() => LoadAsync(SelectedChainId);
+    private Task RefreshAsync() => LoadAsync(SelectedChainId, CancellationToken.None);
 
     [RelayCommand]
     private async Task GenerateReportAsync()
@@ -102,18 +97,23 @@ public partial class SectorViewModel : ObservableObject
         }
     }
 
-    private async Task LoadAsync(string id)
+    private async Task LoadAsync(string id, CancellationToken ct)
     {
+        SelectedChainId = id;
         try
         {
             IsBusy = true;
             StatusText = "正在载入产业链…";
-            var chain = await _data.GetSectorChainAsync(id).ConfigureAwait(true);
+            var chain = await _data.GetSectorChainAsync(id, ct).ConfigureAwait(true);
             var demo = DemoData.Chains.FirstOrDefault(c => c.Id == id);
             if (chain.Stocks.Count == 0 && demo is not null)
                 chain.Stocks = demo.Stocks;
             Apply(chain);
             StatusText = "产业链已更新";
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

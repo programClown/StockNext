@@ -18,7 +18,9 @@ public partial class MainViewModel : ObservableObject
     private readonly IStockDataService _data;
     private readonly IConfigStore _config;
     private readonly DispatcherTimer _statusTimer;
-    private bool _navigatedOnce;
+    private readonly HashSet<string> _loadedPages = new(StringComparer.Ordinal);
+    private CancellationTokenSource? _navCts;
+    private int _navVersion;
 
     public MainViewModel(
         IStockDataService data,
@@ -89,6 +91,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isSettingsPage;
     [ObservableProperty] private string _dataSourceCaption = "数据 · 演示";
     [ObservableProperty] private string _pythonCaption = "Python · 检测中";
+    [ObservableProperty] private bool _isPageBusy;
+    [ObservableProperty] private string _pageLoadingText = "正在加载…";
     [ObservableProperty] private bool _isDarkTheme = StockPalette.IsDark;
 
     /// <summary>标题栏右侧的主题按钮：透明无边框，深色显示太阳、浅色显示月亮。</summary>
@@ -101,6 +105,21 @@ public partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(key))
             return;
 
+        // 加载期间锁定导航：遮罩显示时不允许再切换页面。
+        if (IsPageBusy)
+            return;
+
+        // 已加载过的页面直接切换，不再查数据；重复点击当前页也忽略。
+        var alreadyLoaded = _loadedPages.Contains(key) || (key == "dashboard" && Dashboard.HasData);
+        if (key == SidebarSelectedKey && alreadyLoaded)
+            return;
+
+        _navCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _navCts = cts;
+        var version = ++_navVersion;
+
+        // 先切页面与选中态，让侧栏立即响应。
         SidebarSelectedKey = key;
         IsDashboardPage = key == "dashboard";
         IsScreenerPage = key == "screener";
@@ -111,43 +130,76 @@ public partial class MainViewModel : ObservableObject
         IsScriptsPage = key == "scripts";
         IsSettingsPage = key == "settings";
 
+        if (alreadyLoaded)
+        {
+            IsPageBusy = false;
+            RefreshStatus();
+            return;
+        }
+
+        IsPageBusy = true;
+        PageLoadingText = LoadingTextFor(key);
+
         try
         {
-            switch (key)
+            // 让遮罩先渲染一帧，再开始实际的数据加载。
+            await Task.Delay(30, cts.Token).ConfigureAwait(true);
+            await ActivatePageAsync(key, cts.Token).ConfigureAwait(true);
+            if (version == _navVersion)
             {
-                case "dashboard" when !_navigatedOnce || !Dashboard.HasData:
-                    await Dashboard.ActivateAsync();
-                    break;
-                case "screener":
-                    await Screener.ActivateAsync();
-                    break;
-                case "strategy":
-                    await Strategy.ActivateAsync();
-                    break;
-                case "sector":
-                    await Sector.ActivateAsync();
-                    break;
-                case "ai":
-                    await Ai.ActivateAsync();
-                    break;
-                case "reports":
-                    await ReportsPage.ActivateAsync();
-                    break;
-                case "scripts":
-                    await Scripts.ActivateAsync();
-                    break;
-                case "settings":
-                    await Settings.ActivateAsync();
-                    break;
+                _loadedPages.Add(key);
+                IsPageBusy = false;
             }
-
-            _navigatedOnce = true;
+        }
+        catch (OperationCanceledException)
+        {
+            if (version == _navVersion)
+                IsPageBusy = false;
+        }
+        catch (Exception ex)
+        {
+            Services.AppLog.Write($"page {key} load failed {ex}");
+            if (version == _navVersion)
+            {
+                IsPageBusy = false;
+                PageLoadingText = $"加载失败：{ex.Message}";
+            }
         }
         finally
         {
-            RefreshStatus();
+            if (version == _navVersion)
+                RefreshStatus();
         }
     }
+
+    private Task ActivatePageAsync(string key, CancellationToken ct) => key switch
+    {
+        "dashboard" => Dashboard.ActivateAsync(ct),
+        "screener" => Screener.ActivateAsync(ct),
+        "strategy" => Strategy.ActivateAsync(ct),
+        "sector" => Sector.ActivateAsync(ct),
+        "ai" => Ai.ActivateAsync(ct),
+        "reports" => ReportsPage.ActivateAsync(ct),
+        "scripts" => Scripts.ActivateAsync(ct),
+        "settings" => Settings.ActivateAsync(ct),
+        _ => Task.CompletedTask
+    };
+
+    private static string LoadingTextFor(string key) => key switch
+    {
+        "dashboard" => "正在载入市场行情…",
+        "screener" => "正在准备选股条件…",
+        "strategy" => "正在载入策略脑图…",
+        "sector" => "正在载入产业链…",
+        "ai" => "正在载入 AI 投研历史…",
+        "reports" => "正在载入报告…",
+        "scripts" => "正在检查 Python 环境…",
+        "settings" => "正在载入设置…",
+        _ => "正在加载…"
+    };
+
+    /// <summary>启动阶段已加载完成的页面（例如首页）标记为已加载，避免首次点击出现遮罩。</summary>
+    public void MarkPageLoaded(string key) => _loadedPages.Add(key);
 
     /// <summary>标题栏主题按钮的切换：重写整套令牌并写回 config.json。</summary>
     public void ApplyThemeFromSwitcher(bool dark)
