@@ -1,0 +1,205 @@
+<UserControl
+    d:DesignHeight="720"
+    d:DesignWidth="1080"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.AiView"
+    x:DataType="vm:AiViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="title" Text="AI 投研" />
+                <TextBlock Classes="hint" Text="{Binding StatusText}" />
+            </StackPanel>
+            <arc:Badge
+                Grid.Column="1"
+                Content="{Binding SourceText}"
+                Size="Small"
+                Tone="Info"
+                VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="1.05*,*"
+            ColumnSpacing="10"
+            Margin="26,0,26,26">
+
+            <!--  左：想法 + 历史  -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,*">
+                <Border Classes="card" Padding="16,14">
+                    <StackPanel Spacing="10">
+                        <arc:Textarea
+                            FrameHeight="120"
+                            IsResizable="True"
+                            Label="用一句话描述你的选股想法"
+                            Placeholder="例如：半导体里放量上涨、RSI 40–70、市盈率低于 60 的股票"
+                            Text="{Binding Prompt, Mode=TwoWay}" />
+
+                        <ItemsControl ItemsSource="{Binding Examples}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <arc:Button
+                                        Command="{Binding $parent[UserControl].((vm:AiViewModel)DataContext).UseExampleCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding}"
+                                        Size="Small"
+                                        Variant="Ghost" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <arc:Button
+                            Classes="accent"
+                            Command="{Binding GenerateCommand}"
+                            Content="生成策略"
+                            HorizontalAlignment="Stretch"
+                            IsLoading="{Binding IsBusy}" />
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    Classes="card"
+                    Grid.Row="1"
+                    Margin="0,10,0,0"
+                    Padding="10">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock
+                            Classes="section"
+                            Margin="4,2,0,8"
+                            Text="历史想法" />
+                        <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="6">
+                                <arc:EmptyState
+                                    Description="每次生成都会保存到这里，随时可以重新载入、修改或删除。"
+                                    IsVisible="{Binding !HasHistory}"
+                                    Title="还没有历史" />
+                                <ItemsControl ItemsSource="{Binding History}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AiIdeaRow">
+                                            <Border Classes="row" Margin="0,0,0,6">
+                                                <StackPanel Spacing="4">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                        <TextBlock
+                                                            Classes="body"
+                                                            FontWeight="Medium"
+                                                            Text="{Binding Title}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                        <arc:Badge
+                                                            Grid.Column="1"
+                                                            Content="{Binding SourceText}"
+                                                            Size="Small"
+                                                            Tone="Neutral" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding Reply}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                                        <TextBlock
+                                                            Classes="hint"
+                                                            Text="{Binding CreatedText}"
+                                                            VerticalAlignment="Center" />
+                                                        <arc:Button
+                                                            Grid.Column="1"
+                                                            Command="{Binding $parent[UserControl].((vm:AiViewModel)DataContext).LoadIdeaCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            Content="查看"
+                                                            Size="Small"
+                                                            Variant="Secondary" />
+                                                        <arc:Button
+                                                            Grid.Column="2"
+                                                            Command="{Binding $parent[UserControl].((vm:AiViewModel)DataContext).DeleteIdeaCommand}"
+                                                            CommandParameter="{Binding Id}"
+                                                            Content="删除"
+                                                            Size="Small"
+                                                            Variant="Ghost" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </arc:ScrollArea>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!--  右：模型解释与载入  -->
+            <Border
+                Classes="card"
+                Grid.Column="1"
+                Padding="18,16">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                            Text="策略解读" />
+                        <arc:Button
+                            Classes="accent"
+                            Grid.Column="1"
+                            Command="{Binding ApplyPlanCommand}"
+                            Content="载入策略工作台"
+                            IsEnabled="{Binding HasPlan}"
+                            Size="Small" />
+                    </Grid>
+
+                    <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="14">
+                            <arc:EmptyState
+                                Description="生成后这里会显示 AI 为什么这样设置条件，以及每个节点的含义。"
+                                IsVisible="{Binding !HasPlan}"
+                                Title="等待一个想法" />
+
+                            <StackPanel IsVisible="{Binding HasPlan}" Spacing="14">
+                                <Border Classes="panel" Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="生成的策略" />
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding PlanSummary}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="AI / 规则解读" />
+                                    <TextBlock
+                                        Classes="body"
+                                        Text="{Binding ReplyText}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="载入后可继续拖动节点、改参数；运行结果会同时生成 Markdown 报告。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </arc:ScrollArea>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

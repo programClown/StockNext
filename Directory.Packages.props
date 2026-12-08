@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0" />
+    <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Blocks" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.AdvancedCharts" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Workflow" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Markdown" Version="$(ArcVersion)" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+  </ItemGroup>
+</Project>

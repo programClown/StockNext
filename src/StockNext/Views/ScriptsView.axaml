@@ -1,0 +1,284 @@
+<UserControl
+    d:DesignHeight="720"
+    d:DesignWidth="1180"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.ScriptsView"
+    x:DataType="vm:ScriptsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="title" Text="Python 脚本" />
+                <TextBlock Classes="hint" Text="用 tkshare / akshare 拉取 A 股数据；脚本目录里的任意 .py 都能在这里运行。" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Command="{Binding OpenDataFolderCommand}"
+                    Content="数据目录"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Command="{Binding OpenScriptsFolderCommand}"
+                    Content="脚本目录"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Command="{Binding DetectCommand}"
+                    Content="检测环境"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small"
+                    Variant="Secondary" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="340,*"
+            ColumnSpacing="10"
+            Margin="26,0,26,26">
+
+            <Grid Grid.Column="0" RowDefinitions="Auto,*">
+                <Border Classes="card" Padding="16,14">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="Python 环境" />
+                            <arc:Badge
+                                Grid.Column="1"
+                                Content="{Binding EnvStateText}"
+                                Size="Small"
+                                Tone="{Binding EnvTone}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                            <TextBlock Classes="hint" Text="解释器" />
+                            <TextBlock
+                                Classes="hint mono"
+                                Grid.Column="1"
+                                Margin="10,0,0,0"
+                                Text="{Binding PythonVersion}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Classes="hint"
+                                Grid.Row="1"
+                                Margin="0,4,0,0"
+                                Text="路径" />
+                            <TextBlock
+                                Classes="hint mono"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Margin="10,4,0,0"
+                                Text="{Binding PythonPath}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Classes="hint"
+                                Grid.Row="2"
+                                Grid.ColumnSpan="2"
+                                Margin="0,8,0,0"
+                                Text="{Binding EnvMessage}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                        <arc:Button
+                            Classes="accent"
+                            Command="{Binding SetupCommand}"
+                            Content="准备 / 修复 Python 依赖"
+                            HorizontalAlignment="Stretch"
+                            IsEnabled="{Binding PythonFound}"
+                            IsLoading="{Binding IsBusy}"
+                            Size="Small" />
+                        <TextBlock
+                            Classes="hint"
+                            Text="发布版优先使用随程序打包的内置 Python；开发模式才在 数据目录\python\.venv 建虚拟环境。"
+                            TextWrapping="Wrap" />
+
+                        <Separator Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="section" Text="依赖状态" />
+                            <arc:Button
+                                Grid.Column="1"
+                                Command="{Binding RefreshDependenciesCommand}"
+                                Content="刷新"
+                                IsLoading="{Binding IsCheckingDependencies}"
+                                Size="Small"
+                                Variant="Ghost" />
+                        </Grid>
+                        <TextBlock
+                            Classes="hint"
+                            Text="{Binding DependencySummary}"
+                            TextWrapping="Wrap" />
+
+                        <arc:ScrollArea
+                            HorizontalScrollBarVisibility="Disabled"
+                            MaxHeight="170">
+                            <ItemsControl ItemsSource="{Binding Dependencies}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:DependencyRow">
+                                        <Border Classes="row" Margin="0,0,0,4">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        Classes="body"
+                                                        FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                        Text="{Binding Name}" />
+                                                    <TextBlock Classes="hint" Text="{Binding RequirementText}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Classes="hint mono"
+                                                    Grid.Column="1"
+                                                    Text="{Binding InstalledText}"
+                                                    VerticalAlignment="Center" />
+                                                <arc:Badge
+                                                    Grid.Column="2"
+                                                    Content="{Binding StateText}"
+                                                    Size="Small"
+                                                    Tone="{Binding Tone}"
+                                                    VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </arc:ScrollArea>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <arc:Button
+                                Command="{Binding InstallMissingCommand}"
+                                Content="安装缺失"
+                                IsEnabled="{Binding HasMissingDependencies}"
+                                IsLoading="{Binding IsBusy}"
+                                Size="Small"
+                                Variant="Secondary" />
+                            <arc:Button
+                                Command="{Binding UpdateDependenciesCommand}"
+                                Content="更新依赖"
+                                IsEnabled="{Binding PythonFound}"
+                                IsLoading="{Binding IsBusy}"
+                                Size="Small"
+                                Variant="Secondary" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    Classes="card"
+                    Grid.Row="1"
+                    Margin="0,10,0,0"
+                    Padding="10">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock
+                                Classes="section"
+                                Margin="4,2,0,8"
+                                Text="脚本列表" />
+                            <arc:Button
+                                Grid.Column="1"
+                                Command="{Binding RefreshScriptsCommand}"
+                                Content="刷新"
+                                Size="Small"
+                                Variant="Ghost" />
+                        </Grid>
+                        <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Scripts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:ScriptRow">
+                                        <Border Classes="row" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <StackPanel Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock
+                                                            Classes="body"
+                                                            FontWeight="Medium"
+                                                            Text="{Binding Name}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                        <arc:Badge
+                                                            Content="{Binding KindText}"
+                                                            Size="Small"
+                                                            Tone="Neutral" />
+                                                    </StackPanel>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding Description}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        Classes="hint mono"
+                                                        Text="{Binding FileName}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <arc:Button
+                                                    Grid.Column="1"
+                                                    Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).RunScriptCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="运行"
+                                                    Size="Small"
+                                                    Variant="Secondary"
+                                                    VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </arc:ScrollArea>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border
+                Classes="card"
+                Grid.Column="1"
+                Padding="14">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto" Margin="2,0,2,8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="输出" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding SelectedScript.FileName}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock
+                            Classes="hint"
+                            Grid.Column="1"
+                            Text="{Binding StatusText}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBox
+                        Grid.Row="1"
+                        AcceptsReturn="True"
+                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
+                        FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                        FontSize="12"
+                        Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                        IsReadOnly="True"
+                        Padding="12"
+                        Text="{Binding LogText}"
+                        TextWrapping="NoWrap"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

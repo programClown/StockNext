@@ -1,0 +1,28 @@
+# Build results
+[Dd]ebug/
+[Rr]elease/
+bin/
+obj/
+dist/
+.vs/
+.idea/
+*.user
+*.suo
+
+# Local scratch / downloaded docs
+.scratch/
+.tmp/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+data/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Build caches
+build/cache/
+build/python/

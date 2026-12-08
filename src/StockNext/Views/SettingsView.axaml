@@ -1,0 +1,177 @@
+<UserControl
+    d:DesignHeight="720"
+    d:DesignWidth="900"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.SettingsView"
+    x:DataType="vm:SettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <arc:SettingsPage Title="设置">
+        <arc:SettingsPage.Footer>
+            <StackPanel Spacing="8">
+                <TextBlock
+                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                    Text="{Binding StatusText}"
+                    TextWrapping="Wrap" />
+                <arc:Button
+                    Classes="accent"
+                    Command="{Binding SaveCommand}"
+                    Content="保存设置"
+                    HorizontalAlignment="Stretch"
+                    IsLoading="{Binding IsBusy}"
+                    Variant="Primary" />
+            </StackPanel>
+        </arc:SettingsPage.Footer>
+
+        <!--  外观  -->
+        <arc:SettingsSection
+            Description="标题栏、侧栏、卡片与图表共用同一套 ArcDesign 令牌，切换后整体一致。"
+            Header="外观"
+            Icon="{x:Static arc:ArcIcons.Palette}">
+            <StackPanel Spacing="16">
+                <arc:SegmentedControl HorizontalAlignment="Left" SelectedValue="{Binding Theme, Mode=TwoWay}">
+                    <arc:SegmentedOption Label="浅色" Value="light" />
+                    <arc:SegmentedOption Label="深色" Value="dark" />
+                    <arc:SegmentedOption Label="跟随系统" Value="system" />
+                </arc:SegmentedControl>
+
+                <arc:Select
+                    HorizontalAlignment="Left"
+                    Label="强调色"
+                    SelectedValue="{Binding Accent, Mode=TwoWay}"
+                    Width="260">
+                    <arc:SelectItem Content="翡翠绿（默认）" Value="green" />
+                    <arc:SelectItem Content="中性灰" Value="neutral" />
+                    <arc:SelectItem Content="紫罗兰" Value="violet" />
+                    <arc:SelectItem Content="湖蓝" Value="blue" />
+                    <arc:SelectItem Content="琥珀" Value="amber" />
+                    <arc:SelectItem Content="珊瑚" Value="coral" />
+                    <arc:SelectItem Content="玫红" Value="rose" />
+                </arc:Select>
+
+                <arc:SettingsRow Description="Arc 的紧凑尺寸：控件更矮、圆角收一档，适合信息密集的行情界面。" Header="紧凑桌面密度">
+                    <arc:Switch IsChecked="{Binding Compact, Mode=TwoWay}" />
+                </arc:SettingsRow>
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  数据  -->
+        <arc:SettingsSection
+            Description="auto 在 Python 实时行情就绪时用实时数据，否则自动回退到内置演示数据，界面永远有数据。"
+            Header="数据源"
+            Icon="{x:Static arc:ArcIcons.Database}">
+            <StackPanel Spacing="16">
+                <arc:SegmentedControl HorizontalAlignment="Left" SelectedValue="{Binding DataMode, Mode=TwoWay}">
+                    <arc:SegmentedOption Label="自动" Value="auto" />
+                    <arc:SegmentedOption Label="仅演示" Value="demo" />
+                    <arc:SegmentedOption Label="强制实时" Value="tkshare" />
+                </arc:SegmentedControl>
+
+                <arc:Select
+                    HorizontalAlignment="Left"
+                    Label="默认股票池"
+                    SelectedValue="{Binding Universe, Mode=TwoWay}"
+                    Width="260">
+                    <arc:SelectItem Content="全部 A 股" Value="all" />
+                    <arc:SelectItem Content="沪市（60/68）" Value="sh" />
+                    <arc:SelectItem Content="深市（00/30）" Value="sz" />
+                    <arc:SelectItem Content="创业板" Value="cyb" />
+                    <arc:SelectItem Content="科创板" Value="kcb" />
+                </arc:Select>
+
+                <arc:Input
+                    HorizontalAlignment="Left"
+                    Label="自动刷新间隔（秒，0 关闭）"
+                    Placeholder="30"
+                    Text="{Binding RefreshSeconds, Mode=TwoWay}"
+                    Width="260" />
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  AI  -->
+        <arc:SettingsSection
+            Description="OpenAI 兼容接口（DeepSeek / 通义 / 中转站都可）。Key 留空时 AI 投研使用本地规则解析，完全离线。"
+            Header="AI 接口"
+            Icon="{x:Static arc:ArcIcons.Sparkles}">
+            <StackPanel Spacing="16">
+                <arc:Input
+                    Description="根地址，程序会自动补 /chat/completions"
+                    Label="Base URL"
+                    Placeholder="https://api.deepseek.com/v1"
+                    Text="{Binding AiBaseUrl, Mode=TwoWay}" />
+                <arc:Input
+                    Description="只保存在本机 config.json，不会上传到别处"
+                    Label="API Key"
+                    Placeholder="sk-..."
+                    Text="{Binding AiApiKey, Mode=TwoWay}" />
+                <arc:Input
+                    HorizontalAlignment="Left"
+                    Label="模型"
+                    Placeholder="deepseek-chat"
+                    Text="{Binding AiModel, Mode=TwoWay}"
+                    Width="260" />
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  Python  -->
+        <arc:SettingsSection
+            Description="Python 只用来跑行情脚本；程序本身是 .NET 10 Native AOT，不依赖 Python 启动。"
+            Header="Python"
+            Icon="{x:Static arc:ArcIcons.Terminal}">
+            <StackPanel Spacing="16">
+                <arc:SettingsRow Description="启动时如果虚拟环境缺失，后台自动创建并安装 akshare / tkshare（可能需要几分钟）。" Header="自动安装依赖">
+                    <arc:Switch IsChecked="{Binding AutoSetupPython, Mode=TwoWay}" />
+                </arc:SettingsRow>
+
+                <TextBlock
+                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                    Text="{Binding EnvironmentText}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  目录  -->
+        <arc:SettingsSection
+            Description="配置、数据库、脚本、报告都在数据目录下；放 portable.txt 到 exe 旁可改成便携模式。"
+            Header="文件与目录"
+            Icon="{x:Static arc:ArcIcons.FolderOpen}">
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Top">
+                <arc:Button
+                    Command="{Binding OpenDataFolderCommand}"
+                    Content="数据目录"
+                    HorizontalContentAlignment="Center"
+                    Size="Small"
+                    Variant="Secondary"
+                    VerticalAlignment="Center"
+                    Width="112" />
+                <arc:Button
+                    Command="{Binding OpenScriptsFolderCommand}"
+                    Content="脚本目录"
+                    HorizontalContentAlignment="Center"
+                    Size="Small"
+                    Variant="Secondary"
+                    VerticalAlignment="Center"
+                    Width="112" />
+                <arc:Button
+                    Command="{Binding OpenReportsFolderCommand}"
+                    Content="报告目录"
+                    HorizontalContentAlignment="Center"
+                    Size="Small"
+                    Variant="Secondary"
+                    VerticalAlignment="Center"
+                    Width="112" />
+            </StackPanel>
+        </arc:SettingsSection>
+    </arc:SettingsPage>
+</UserControl>

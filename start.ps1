@@ -1,0 +1,3 @@
+$env:ENABLE_TOOL_SEARCH=0
+$env:CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+claude --permission-mode auto

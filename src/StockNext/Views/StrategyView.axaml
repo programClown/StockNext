@@ -1,0 +1,324 @@
+<UserControl
+    d:DesignHeight="720"
+    d:DesignWidth="1180"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.StrategyView"
+    x:DataType="vm:StrategyViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!--  页头  -->
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,8">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="title" Text="策略工作台" />
+                <TextBlock
+                    Classes="hint"
+                    Text="拖拽节点、从端口连线，节点会按顺序执行；保存后写进 SQLite，随时再打开。" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Command="{Binding NewCommand}"
+                    Content="新建"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Command="{Binding SaveCommand}"
+                    Content="保存"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small"
+                    Variant="Secondary" />
+                <arc:Button
+                    Classes="accent"
+                    Command="{Binding RunCommand}"
+                    Content="运行策略"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small" />
+            </StackPanel>
+        </Grid>
+
+        <!--  策略选择 + 名称  -->
+        <Border
+            Classes="card"
+            Grid.Row="1"
+            Margin="26,0,26,10"
+            Padding="14,10">
+            <Grid ColumnDefinitions="240,*,Auto" ColumnSpacing="12">
+                <arc:Select
+                    Grid.Column="0"
+                    ItemsSource="{Binding Strategies}"
+                    Label="已保存策略"
+                    Placeholder="选择或新建"
+                    SelectedItem="{Binding SelectedStrategy, Mode=TwoWay}">
+                    <arc:Select.ItemTemplate>
+                        <DataTemplate x:DataType="rows:StrategyRow">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </arc:Select.ItemTemplate>
+                </arc:Select>
+                <arc:Input
+                    Grid.Column="1"
+                    Label="策略名称"
+                    Text="{Binding StrategyName, Mode=TwoWay}" />
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Bottom">
+                    <arc:Badge
+                        Content="未保存"
+                        IsVisible="{Binding IsDirty}"
+                        Tone="Warning" />
+                    <arc:Button
+                        Command="{Binding DeleteCommand}"
+                        CommandParameter="{Binding StrategyId}"
+                        Content="删除"
+                        IsVisible="{Binding HasStrategyId}"
+                        Size="Small"
+                        Variant="Ghost" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!--  调色板 | 画布 | 检查器  -->
+        <Grid
+            Grid.Row="2"
+            ColumnDefinitions="196,*,320"
+            ColumnSpacing="10"
+            Margin="26,0,26,26">
+
+            <Border
+                Classes="card"
+                Grid.Column="0"
+                Padding="10">
+                <StackPanel Spacing="6">
+                    <TextBlock
+                        Classes="section"
+                        Margin="4,2,0,4"
+                        Text="添加节点" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="universe"
+                        Content="股票池" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="sector"
+                        Content="行业过滤" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="change"
+                        Content="涨跌幅" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="pe"
+                        Content="市盈率" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="cap"
+                        Content="市值区间" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="turnover"
+                        Content="换手率" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="volume"
+                        Content="量比" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="rsi"
+                        Content="RSI 过滤" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="ma"
+                        Content="均线条件" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="keyword"
+                        Content="关键词" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="sort"
+                        Content="排序" />
+                    <arc:Button
+                        Classes="palette"
+                        Command="{Binding AddNodeCommand}"
+                        CommandParameter="report"
+                        Content="输出报告" />
+                    <TextBlock
+                        Classes="hint"
+                        Margin="4,8,4,0"
+                        Text="新节点会自动接在当前选中节点之后。"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Grid
+                Grid.Column="1"
+                RowDefinitions="*,Auto">
+                <Border
+                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                    BorderThickness="1"
+                    ClipToBounds="True"
+                    CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}">
+                    <Panel>
+                        <arc:WorkflowCanvas
+                            x:Name="Canvas"
+                            AutoFit="Fit"
+                            IsEditable="True"
+                            ShowGrid="True"
+                            SnapToGrid="True"
+                            WheelMode="ModifierZoom" />
+                        <arc:WorkflowZoomControls
+                            HorizontalAlignment="Right"
+                            Margin="0,0,14,14"
+                            Target="{Binding #Canvas}"
+                            VerticalAlignment="Bottom" />
+                        <Border
+                            Background="{arc:ArcDesignTokenResource Surface}"
+                            BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                            BorderThickness="1"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding HasSelectedNode}"
+                            Margin="14,14,0,0"
+                            Padding="10,4"
+                            VerticalAlignment="Top">
+                            <TextBlock
+                                Classes="hint"
+                                Text="Delete 删除选中节点 · Ctrl+Z 撤销 · Shift+拖拽框选" />
+                        </Border>
+                    </Panel>
+                </Border>
+
+                <Border
+                    Classes="card"
+                    Grid.Row="1"
+                    Height="200"
+                    Margin="0,10,0,0">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="14,10,14,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock
+                                    FontSize="13"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="运行结果" />
+                                <TextBlock Classes="hint" Text="{Binding RunCaption}" />
+                                <TextBlock Classes="hint" Text="{Binding SourceText}" />
+                            </StackPanel>
+                            <arc:Button
+                                Grid.Column="1"
+                                Command="{Binding GenerateReportCommand}"
+                                Content="再生成报告"
+                                IsEnabled="{Binding HasResult}"
+                                Size="Small"
+                                Variant="Ghost" />
+                        </Grid>
+                        <arc:DataGrid
+                            Grid.Row="1"
+                            Density="Compact"
+                            ItemsSource="{Binding GridRows}"
+                            IsRowCheckEnabled="False"
+                            Label="策略运行结果"
+                            MaxViewportHeight="140"
+                            ShowRowNumbers="False"
+                            ShowSelectionStats="False"
+                            ShowTotals="False"
+                            ShowToolbar="False">
+                            <arc:DataGridColumn Header="代码" Key="code" Width="100" />
+                            <arc:DataGridColumn Header="名称" Key="name" Width="130" />
+                            <arc:DataGridColumn Decimals="2" Header="涨跌幅%" Key="change" Type="Number" Width="104" />
+                            <arc:DataGridColumn Decimals="1" Header="PE" Key="pe" Type="Number" Width="86" />
+                            <arc:DataGridColumn Header="信号" Key="signals" Width="240" />
+                        </arc:DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!--  检查器  -->
+            <Border
+                Classes="card"
+                Grid.Column="2"
+                Padding="14">
+                <arc:ScrollArea HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            Classes="section"
+                            Text="节点设置" />
+                        <TextBlock
+                            Classes="hint"
+                            IsVisible="{Binding !HasSelectedNode}"
+                            Text="在画布上点选一个节点后，这里可以改标题、类型与过滤参数。"
+                            TextWrapping="Wrap" />
+                        <StackPanel IsVisible="{Binding HasSelectedNode}" Spacing="12">
+                            <arc:Input
+                                Label="标题"
+                                Text="{Binding SelectedNode.Title, Mode=TwoWay}" />
+                            <arc:Input
+                                Label="说明"
+                                Text="{Binding SelectedNode.Description, Mode=TwoWay}" />
+                            <arc:Select
+                                ItemsSource="{Binding KindOptions}"
+                                Label="节点类型"
+                                SelectedValue="{Binding SelectedStepKind, Mode=TwoWay}" />
+                            <arc:Input
+                                IsVisible="{Binding ShowParamA}"
+                                Label="{Binding ParamALabel}"
+                                Text="{Binding ParamA, Mode=TwoWay}" />
+                            <arc:Input
+                                IsVisible="{Binding ShowParamB}"
+                                Label="{Binding ParamBLabel}"
+                                Text="{Binding ParamB, Mode=TwoWay}" />
+                            <arc:Button
+                                Command="{Binding DeleteSelectedCommand}"
+                                Content="删除这个节点"
+                                HorizontalAlignment="Stretch"
+                                Variant="Secondary" />
+                        </StackPanel>
+
+                        <Separator Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
+                        <TextBlock
+                            Classes="section"
+                            Text="运行状态" />
+                        <TextBlock
+                            Classes="hint"
+                            Text="{Binding StatusText}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Classes="hint"
+                            Text="提示：运行会在每个节点停留约 0.2 秒回放状态，完成后自动生成 Markdown 报告。"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </arc:ScrollArea>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

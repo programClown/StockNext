@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StockNext.Data/StockNext.Data.csproj" />
+    <Project Path="src/StockNext.Storage/StockNext.Storage.csproj" />
+    <Project Path="src/StockNext/StockNext.csproj" />
+  </Folder>
+</Solution>

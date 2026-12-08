@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <RootNamespace>StockNext</RootNamespace>
+        <AssemblyName>StockNext</AssemblyName>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\stocknext.ico</ApplicationIcon>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" />
+        <PackageReference Include="TKCode.Arc" />
+        <PackageReference Include="TKCode.Arc.Fonts" />
+        <PackageReference Include="TKCode.Arc.Blocks" />
+        <PackageReference Include="TKCode.Arc.AdvancedCharts" />
+        <PackageReference Include="TKCode.Arc.Workflow" />
+        <PackageReference Include="TKCode.Arc.Markdown" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\StockNext.Data\StockNext.Data.csproj" />
+        <ProjectReference Include="..\StockNext.Storage\StockNext.Storage.csproj" />
+    </ItemGroup>
+
+</Project>

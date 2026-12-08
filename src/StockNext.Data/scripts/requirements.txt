@@ -1,0 +1,3 @@
+# A 股行情（akshare 在 PyPI 镜像上可用；若环境里已装 tkshare，脚本会优先用它）
+akshare>=1.18.0
+pandas>=2.0.0

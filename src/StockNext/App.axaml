@@ -1,0 +1,9 @@
+<Application
+    RequestedThemeVariant="Dark"
+    x:Class="StockNext.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Styles>
+        <StyleInclude Source="avares://StockNext/Styles/StockStyles.axaml" />
+    </Application.Styles>
+</Application>

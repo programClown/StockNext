@@ -1,0 +1,210 @@
+<arc:ArcWindow
+    Background="{arc:ArcDesignTokenResource Background}"
+    Height="760"
+    Icon="avares://StockNext/Assets/stocknext.png"
+    MinHeight="640"
+    MinWidth="1000"
+    Title="StockNext · 策略选股助手"
+    Width="1080"
+    WindowStartupLocation="CenterScreen"
+    d:DesignHeight="820"
+    d:DesignWidth="1400"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.MainWindow"
+    x:DataType="vm:MainViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:views="clr-namespace:StockNext.Views"
+    xmlns:vm="clr-namespace:StockNext.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <arc:ArcWindow.TitleBar>
+        <arc:TitleBar
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource Border}"
+            BorderThickness="0,0,0,1"
+            Foreground="{arc:ArcDesignTokenResource Foreground}"
+            Height="36"
+            Padding="10,0"
+            ShowTopmostButton="False">
+            <arc:TitleBar.Icon>
+                <Image
+                    Height="18"
+                    Source="avares://StockNext/Assets/stocknext.png"
+                    Width="18" />
+            </arc:TitleBar.Icon>
+            <arc:TitleBar.RightContent>
+                <arc:Button
+                    Classes="titlebar-icon"
+                    Command="{Binding ToggleThemeCommand}"
+                    ToolTip.Tip="切换深浅主题">
+                    <Panel>
+                        <arc:ArcGlyph
+                            Data="{x:Static arc:ArcIcons.Sun}"
+                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                            IsVisible="{Binding IsDarkTheme}"
+                            Size="15"
+                            StrokeThickness="1.6" />
+                        <arc:ArcGlyph
+                            Data="{x:Static arc:ArcIcons.Moon}"
+                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                            IsVisible="{Binding !IsDarkTheme}"
+                            Size="15"
+                            StrokeThickness="1.6" />
+                    </Panel>
+                </arc:Button>
+            </arc:TitleBar.RightContent>
+        </arc:TitleBar>
+    </arc:ArcWindow.TitleBar>
+
+    <Grid ClipToBounds="True" ColumnDefinitions="Auto,*">
+        <arc:Sidebar
+            CollapseButtonPlacement="Header"
+            Grid.Column="0"
+            HorizontalAlignment="Left"
+            SelectedKey="{Binding SidebarSelectedKey, Mode=TwoWay}"
+            x:Name="Nav">
+            <arc:Sidebar.Header>
+                <StackPanel
+                    Margin="6,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="11">
+                    <Border
+                        ClipToBounds="True"
+                        CornerRadius="10"
+                        Height="34"
+                        VerticalAlignment="Center"
+                        Width="34">
+                        <Image Source="avares://StockNext/Assets/stocknext.png" />
+                    </Border>
+                    <StackPanel
+                        Classes="rail-fade"
+                        Spacing="1"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                            Text="StockNext" />
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                            Text="策略选股助手" />
+                    </StackPanel>
+                </StackPanel>
+            </arc:Sidebar.Header>
+
+            <arc:SidebarSection>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="dashboard"
+                    Icon="{x:Static arc:ArcIcons.ChartLine}"
+                    Key="dashboard"
+                    Label="市场总览" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="screener"
+                    Icon="{x:Static arc:ArcIcons.Filter}"
+                    Key="screener"
+                    Label="条件选股" />
+            </arc:SidebarSection>
+
+            <arc:SidebarSection>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="strategy"
+                    Icon="{x:Static arc:ArcIcons.GitBranch}"
+                    Key="strategy"
+                    Label="策略工作台" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="ai"
+                    Icon="{x:Static arc:ArcIcons.Sparkles}"
+                    Key="ai"
+                    Label="AI 投研" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="sector"
+                    Icon="{x:Static arc:ArcIcons.Layers}"
+                    Key="sector"
+                    Label="板块图谱" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="reports"
+                    Icon="{x:Static arc:ArcIcons.FileText}"
+                    Key="reports"
+                    Label="报告中心" />
+            </arc:SidebarSection>
+
+            <arc:SidebarSection>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="scripts"
+                    Icon="{x:Static arc:ArcIcons.Terminal}"
+                    Key="scripts"
+                    Label="Python 脚本" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="settings"
+                    Icon="{x:Static arc:ArcIcons.Settings}"
+                    Key="settings"
+                    Label="设置" />
+            </arc:SidebarSection>
+
+            <arc:Sidebar.Footer>
+                <StackPanel Margin="6,0,6,4" Spacing="8">
+                    <StackPanel Classes="rail-fade" Spacing="3">
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                            Text="{Binding DataSourceCaption}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                            Text="{Binding PythonCaption}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock
+                        Classes="rail-fade"
+                        FontSize="10"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                        Text="{x:Static vm:MainViewModel.VersionText}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </arc:Sidebar.Footer>
+        </arc:Sidebar>
+
+        <Grid
+            Background="{arc:ArcDesignTokenResource Background}"
+            Grid.Column="1"
+            Name="ContentHost">
+            <views:DashboardView
+                DataContext="{Binding Dashboard}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsDashboardPage}" />
+            <views:ScreenerView
+                DataContext="{Binding Screener}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsScreenerPage}" />
+            <views:StrategyView
+                DataContext="{Binding Strategy}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsStrategyPage}" />
+            <views:SectorView
+                DataContext="{Binding Sector}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSectorPage}" />
+            <views:AiView
+                DataContext="{Binding Ai}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAiPage}" />
+            <views:ReportsView
+                DataContext="{Binding ReportsPage}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsReportsPage}" />
+            <views:ScriptsView
+                DataContext="{Binding Scripts}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsScriptsPage}" />
+            <views:SettingsView
+                DataContext="{Binding Settings}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSettingsPage}" />
+        </Grid>
+    </Grid>
+</arc:ArcWindow>

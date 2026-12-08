@@ -1,0 +1,241 @@
+<UserControl
+    d:DesignHeight="700"
+    d:DesignWidth="1100"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.ScreenerView"
+    x:DataType="vm:ScreenerViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="title" Text="条件选股" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="hint" Text="{Binding ResultCaption}" />
+                    <TextBlock Classes="hint" Text="·" />
+                    <TextBlock Classes="hint" Text="{Binding SourceText}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Command="{Binding ResetCommand}"
+                    Content="重置"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Command="{Binding GenerateReportCommand}"
+                    Content="生成报告"
+                    IsEnabled="{Binding HasResult}"
+                    Size="Small"
+                    Variant="Secondary" />
+                <arc:Button
+                    Classes="accent"
+                    Command="{Binding RunCommand}"
+                    Content="开始选股"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small" />
+            </StackPanel>
+        </Grid>
+
+        <Border
+            Classes="card"
+            Grid.Row="1"
+            Margin="26,0,26,0"
+            Padding="16,14">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                    <arc:Select
+                        Grid.Column="0"
+                        Label="股票池"
+                        SelectedValue="{Binding SelectedUniverse, Mode=TwoWay}">
+                        <arc:SelectItem Content="全部 A 股" Value="all" />
+                        <arc:SelectItem Content="沪市（60/68）" Value="sh" />
+                        <arc:SelectItem Content="深市（00/30）" Value="sz" />
+                        <arc:SelectItem Content="创业板" Value="cyb" />
+                        <arc:SelectItem Content="科创板" Value="kcb" />
+                    </arc:Select>
+
+                    <arc:Select
+                        Grid.Column="1"
+                        ItemsSource="{Binding Sectors}"
+                        Label="行业"
+                        SelectedValue="{Binding SelectedSector, Mode=TwoWay}" />
+
+                    <arc:Input
+                        Grid.Column="2"
+                        Label="最小涨跌幅 %"
+                        Placeholder="如 0"
+                        Text="{Binding MinChange, Mode=TwoWay}" />
+
+                    <arc:Input
+                        Grid.Column="3"
+                        Label="最大涨跌幅 %"
+                        Placeholder="如 9.5"
+                        Text="{Binding MaxChange, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="12">
+                    <arc:Input
+                        Grid.Column="0"
+                        Label="最小 PE"
+                        Placeholder="如 0"
+                        Text="{Binding MinPe, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="1"
+                        Label="最大 PE"
+                        Placeholder="如 60"
+                        Text="{Binding MaxPe, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="2"
+                        Label="最小市值(亿)"
+                        Placeholder="如 100"
+                        Text="{Binding MinCap, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="3"
+                        Label="最大市值(亿)"
+                        Placeholder="如 5000"
+                        Text="{Binding MaxCap, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="4"
+                        Label="最小换手率 %"
+                        Placeholder="如 2"
+                        Text="{Binding MinTurnover, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="5"
+                        Label="最小量比"
+                        Placeholder="如 1.5"
+                        Text="{Binding MinVolumeRatio, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                    <arc:Input
+                        Grid.Column="0"
+                        Label="RSI 下限"
+                        Placeholder="如 40"
+                        Text="{Binding RsiMin, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="1"
+                        Label="RSI 上限"
+                        Placeholder="如 75"
+                        Text="{Binding RsiMax, Mode=TwoWay}" />
+                    <arc:Select
+                        Grid.Column="2"
+                        Label="20 日均线"
+                        SelectedValue="{Binding MaMode, Mode=TwoWay}">
+                        <arc:SelectItem Content="不限" Value="any" />
+                        <arc:SelectItem Content="站上 20 日线" Value="above" />
+                        <arc:SelectItem Content="跌破 20 日线" Value="below" />
+                    </arc:Select>
+                    <arc:Input
+                        Grid.Column="3"
+                        Label="关键词"
+                        Placeholder="名称或代码"
+                        Text="{Binding Keyword, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="4"
+                        Label="返回数量"
+                        Placeholder="50"
+                        Text="{Binding Limit, Mode=TwoWay}" />
+                </Grid>
+
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding ConditionsText}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            Classes="card"
+            Grid.Row="2"
+            Margin="26,12,26,26">
+            <Grid RowDefinitions="Auto,*">
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    Margin="16,12,16,4">
+                    <TextBlock
+                        FontSize="14"
+                        FontWeight="Bold"
+                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                        Text="选股结果" />
+                    <TextBlock
+                        Classes="hint"
+                        Grid.Column="1"
+                        Text="{Binding StatusText}"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <arc:DataGrid
+                    Grid.Row="1"
+                    Density="Compact"
+                    ExportFileName="stocknext-screener"
+                    ExportFormats="All"
+                    ItemsSource="{Binding GridRows}"
+                    Label="选股结果"
+                    MaxViewportHeight="520"
+                    ShowSelectionStats="True">
+                    <arc:DataGridColumn
+                        Header="代码"
+                        IsPinned="True"
+                        Key="code"
+                        Width="92" />
+                    <arc:DataGridColumn
+                        Header="名称"
+                        Key="name"
+                        Width="120" />
+                    <arc:DataGridColumn
+                        Header="行业"
+                        Key="sector"
+                        Width="120" />
+                    <arc:DataGridColumn
+                        Decimals="2"
+                        Header="价格"
+                        Key="price"
+                        Type="Number"
+                        Width="92" />
+                    <arc:DataGridColumn
+                        Decimals="2"
+                        Header="涨跌%"
+                        Key="change"
+                        Type="Number"
+                        Width="104" />
+                    <arc:DataGridColumn
+                        Decimals="2"
+                        Header="换手"
+                        Key="turnover"
+                        Type="Number"
+                        Width="96" />
+                    <arc:DataGridColumn
+                        Decimals="1"
+                        Header="PE"
+                        Key="pe"
+                        Type="Number"
+                        Width="80" />
+                    <arc:DataGridColumn
+                        Decimals="1"
+                        Header="RSI"
+                        Key="rsi"
+                        Type="Number"
+                        Width="80" />
+                    <arc:DataGridColumn
+                        Header="信号"
+                        Key="signals"
+                        Width="220" />
+                </arc:DataGrid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

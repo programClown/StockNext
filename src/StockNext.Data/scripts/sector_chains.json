@@ -1,0 +1,120 @@
+[
+  {
+    "id": "semiconductor",
+    "name": "半导体产业链",
+    "summary": "设备与材料决定产能，设计与制造决定毛利，下游的消费电子、汽车电子与 AI 算力决定景气度。",
+    "tiers": [
+      { "title": "上游", "description": "原材料、设备与核心零部件", "sectors": ["半导体设备", "半导体材料", "EDA"] },
+      { "title": "中游", "description": "制造、集成与关键技术", "sectors": ["芯片设计", "晶圆制造", "封装测试"] },
+      { "title": "下游", "description": "终端需求与应用场景", "sectors": ["消费电子", "汽车电子", "人工智能"] }
+    ],
+    "links": [
+      { "source": "半导体设备", "target": "晶圆制造", "value": 42 },
+      { "source": "半导体材料", "target": "晶圆制造", "value": 26 },
+      { "source": "EDA", "target": "芯片设计", "value": 18 },
+      { "source": "晶圆制造", "target": "封装测试", "value": 34 },
+      { "source": "芯片设计", "target": "封装测试", "value": 22 },
+      { "source": "封装测试", "target": "消费电子", "value": 30 },
+      { "source": "封装测试", "target": "汽车电子", "value": 16 },
+      { "source": "封装测试", "target": "人工智能", "value": 18 }
+    ]
+  },
+  {
+    "id": "ev",
+    "name": "新能源汽车链",
+    "summary": "锂资源与材料价格决定成本，电池与电驱决定性能，整车价格战与储能需求决定利润分配。",
+    "tiers": [
+      { "title": "上游", "description": "资源与材料", "sectors": ["锂矿", "正极材料", "负极材料", "电解液"] },
+      { "title": "中游", "description": "电池、电驱与零部件", "sectors": ["动力电池", "电机电控", "汽车零部件"] },
+      { "title": "下游", "description": "整车与补能", "sectors": ["汽车整车", "充电桩", "储能"] }
+    ],
+    "links": [
+      { "source": "锂矿", "target": "正极材料", "value": 30 },
+      { "source": "正极材料", "target": "动力电池", "value": 34 },
+      { "source": "负极材料", "target": "动力电池", "value": 18 },
+      { "source": "电解液", "target": "动力电池", "value": 14 },
+      { "source": "动力电池", "target": "汽车整车", "value": 40 },
+      { "source": "电机电控", "target": "汽车整车", "value": 20 },
+      { "source": "汽车零部件", "target": "汽车整车", "value": 16 },
+      { "source": "动力电池", "target": "储能", "value": 18 },
+      { "source": "汽车整车", "target": "充电桩", "value": 12 }
+    ]
+  },
+  {
+    "id": "ai",
+    "name": "人工智能算力链",
+    "summary": "芯片与光模块是算力基础设施，服务器与交换机承接资本开支，云与大模型应用兑现需求。",
+    "tiers": [
+      { "title": "上游", "description": "算力硬件", "sectors": ["AI 芯片", "光模块", "PCB"] },
+      { "title": "中游", "description": "整机与网络", "sectors": ["服务器", "交换机", "液冷"] },
+      { "title": "下游", "description": "云与应用", "sectors": ["云计算", "大模型", "人工智能"] }
+    ],
+    "links": [
+      { "source": "AI 芯片", "target": "服务器", "value": 38 },
+      { "source": "光模块", "target": "交换机", "value": 26 },
+      { "source": "PCB", "target": "服务器", "value": 14 },
+      { "source": "服务器", "target": "云计算", "value": 30 },
+      { "source": "交换机", "target": "云计算", "value": 22 },
+      { "source": "液冷", "target": "服务器", "value": 10 },
+      { "source": "云计算", "target": "大模型", "value": 28 },
+      { "source": "大模型", "target": "人工智能", "value": 24 }
+    ]
+  },
+  {
+    "id": "solar",
+    "name": "光伏产业链",
+    "summary": "硅料与硅片价格周期决定中游盈利，组件与逆变器出海打开空间，电站运营看装机与电价。",
+    "tiers": [
+      { "title": "上游", "description": "硅料与辅材", "sectors": ["硅料", "硅片", "光伏玻璃"] },
+      { "title": "中游", "description": "电池与组件", "sectors": ["电池片", "组件", "逆变器"] },
+      { "title": "下游", "description": "装机与应用", "sectors": ["电站运营", "储能", "光伏"] }
+    ],
+    "links": [
+      { "source": "硅料", "target": "硅片", "value": 30 },
+      { "source": "硅片", "target": "电池片", "value": 26 },
+      { "source": "光伏玻璃", "target": "组件", "value": 12 },
+      { "source": "电池片", "target": "组件", "value": 28 },
+      { "source": "组件", "target": "电站运营", "value": 34 },
+      { "source": "逆变器", "target": "电站运营", "value": 18 },
+      { "source": "逆变器", "target": "储能", "value": 14 },
+      { "source": "组件", "target": "光伏", "value": 20 }
+    ]
+  },
+  {
+    "id": "pharma",
+    "name": "医药创新链",
+    "summary": "原料药与 CRO 提供研发与制造成本，创新药与器械决定产品力，医院与零售决定放量。",
+    "tiers": [
+      { "title": "上游", "description": "研发与原料", "sectors": ["原料药", "CRO", "生命科学上游"] },
+      { "title": "中游", "description": "产品与器械", "sectors": ["创新药", "医疗器械", "疫苗"] },
+      { "title": "下游", "description": "终端渠道", "sectors": ["医院", "零售药店", "创新药"] }
+    ],
+    "links": [
+      { "source": "原料药", "target": "创新药", "value": 22 },
+      { "source": "CRO", "target": "创新药", "value": 30 },
+      { "source": "生命科学上游", "target": "医疗器械", "value": 16 },
+      { "source": "创新药", "target": "医院", "value": 26 },
+      { "source": "医疗器械", "target": "医院", "value": 20 },
+      { "source": "创新药", "target": "零售药店", "value": 14 },
+      { "source": "疫苗", "target": "医院", "value": 10 }
+    ]
+  },
+  {
+    "id": "consumer",
+    "name": "白酒消费链",
+    "summary": "粮食与包装是成本端，酿造与品牌是核心壁垒，渠道与终端决定动销与价格体系。",
+    "tiers": [
+      { "title": "上游", "description": "原料与包装", "sectors": ["粮食", "包装材料"] },
+      { "title": "中游", "description": "酿造与品牌", "sectors": ["白酒酿造", "食品饮料"] },
+      { "title": "下游", "description": "渠道与终端", "sectors": ["商超渠道", "电商", "餐饮"] }
+    ],
+    "links": [
+      { "source": "粮食", "target": "白酒酿造", "value": 24 },
+      { "source": "包装材料", "target": "白酒酿造", "value": 10 },
+      { "source": "白酒酿造", "target": "商超渠道", "value": 26 },
+      { "source": "白酒酿造", "target": "电商", "value": 12 },
+      { "source": "食品饮料", "target": "商超渠道", "value": 18 },
+      { "source": "食品饮料", "target": "餐饮", "value": 14 }
+    ]
+  }
+]

@@ -1,0 +1,273 @@
+<UserControl
+    d:DesignHeight="700"
+    d:DesignWidth="1100"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.DashboardView"
+    x:DataType="vm:DashboardViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,8">
+            <StackPanel Spacing="3">
+                <TextBlock
+                    Classes="title"
+                    Text="市场总览" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="hint" Text="{Binding AsOfText}" />
+                    <TextBlock Classes="hint" Text="·" />
+                    <TextBlock Classes="hint" Text="{Binding SourceText}" />
+                    <TextBlock Classes="hint" Text="·" />
+                    <TextBlock Classes="hint" Text="{Binding HotSectorText}" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Command="{Binding RefreshCommand}"
+                    Content="刷新行情"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small"
+                    Variant="Secondary" />
+                <arc:Button
+                    Classes="accent"
+                    Command="{Binding GenerateReportCommand}"
+                    Content="生成复盘报告"
+                    IsEnabled="{Binding !IsBusy}"
+                    Size="Small" />
+            </StackPanel>
+        </Grid>
+
+        <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel
+                Margin="26,4,26,26"
+                Spacing="14">
+
+                <!--  KPI 行  -->
+                <UniformGrid Columns="4" ColumnSpacing="12">
+                    <arc:MetricCard
+                        Change="{Binding IndexChangeText}"
+                        Context="{Binding AsOfText}"
+                        Decimals="2"
+                        IsChangeGlyphVisible="True"
+                        Label="{Binding IndexName}"
+                        Margin="0,0,12,0"
+                        Value="{Binding IndexValueNumber}"
+                        VerticalAlignment="Top" />
+                    <arc:MetricCard
+                        Context="两市合计"
+                        Decimals="0"
+                        Label="成交额"
+                        Margin="0,0,12,0"
+                        Suffix=" 亿"
+                        Value="{Binding TurnoverNumber}"
+                        VerticalAlignment="Top" />
+                    <arc:MetricCard
+                        Context="{Binding BreadthText}"
+                        Decimals="1"
+                        Label="上涨占比"
+                        Margin="0,0,12,0"
+                        Suffix="%"
+                        Value="{Binding UpRatioNumber}"
+                        VerticalAlignment="Top" />
+                    <arc:MetricCard
+                        Context="{Binding LimitText}"
+                        Decimals="0"
+                        Label="涨停家数"
+                        Value="{Binding LimitUpNumber}"
+                        VerticalAlignment="Top" />
+                </UniformGrid>
+
+                <!--  趋势 + 板块结构  -->
+                <Grid ColumnDefinitions="2*,*" ColumnSpacing="12">
+                    <Border Classes="card" Padding="18,16">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock
+                                        FontSize="15"
+                                        FontWeight="Bold"
+                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                        Text="指数走势" />
+                                    <TextBlock Classes="hint" Text="近 90 个交易日 · 点击图例可隐藏/显示" />
+                                </StackPanel>
+                                <arc:Badge
+                                    Grid.Column="1"
+                                    Content="{Binding IndexChangeText}"
+                                    Size="Small"
+                                    Tone="{Binding IndexTone}" />
+                            </Grid>
+                            <arc:LineChart
+                                CategoryLabel="日期"
+                                ItemsSource="{Binding TrendPoints}"
+                                Label="{Binding IndexName}"
+                                PlotHeight="250"
+                                ShowLegend="False" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="1"
+                        Classes="card"
+                        Padding="18,16">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="强势板块净流入" />
+                            <TextBlock Classes="hint" Text="按主力净流入估算，悬停查看占比" />
+                            <arc:DonutChart
+                                Height="270"
+                                ItemsSource="{Binding SectorPoints}"
+                                Label="板块净流入"
+                                TotalLabel="净流入"
+                                Unit=" 亿" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!--  板块 / 涨幅榜 / 跌幅榜  -->
+                <Grid ColumnDefinitions="1.25*,*,*" ColumnSpacing="12">
+                    <Border Classes="card" Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="强势板块" />
+                            <ItemsControl ItemsSource="{Binding HotSectors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:SectorRow">
+                                        <Border Classes="row" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        Classes="body"
+                                                        FontWeight="Medium"
+                                                        Text="{Binding Name}" />
+                                                    <TextBlock Classes="hint" Text="{Binding Leader}" />
+                                                </StackPanel>
+                                                <arc:Badge
+                                                    Grid.Column="1"
+                                                    Content="{Binding ChangeText}"
+                                                    Size="Small"
+                                                    Tone="{Binding Tone}"
+                                                    VerticalAlignment="Center" />
+                                                <TextBlock
+                                                    Classes="hint"
+                                                    Grid.Column="2"
+                                                    Text="{Binding InflowText}"
+                                                    VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="1"
+                        Classes="card"
+                        Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="涨幅榜" />
+                            <ItemsControl ItemsSource="{Binding Gainers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:StockRow">
+                                        <Grid
+                                            ColumnDefinitions="*,Auto"
+                                            Margin="0,0,0,8">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Classes="body" Text="{Binding Name}" />
+                                                <TextBlock Classes="hint" Text="{Binding Code}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                Spacing="1">
+                                                <TextBlock
+                                                    Classes="mono up"
+                                                    Classes.down="{Binding IsDown}"
+                                                    HorizontalAlignment="Right"
+                                                    Text="{Binding ChangeText}" />
+                                                <TextBlock
+                                                    Classes="hint mono"
+                                                    HorizontalAlignment="Right"
+                                                    Text="{Binding PriceText}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="2"
+                        Classes="card"
+                        Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="跌幅榜" />
+                            <ItemsControl ItemsSource="{Binding Losers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:StockRow">
+                                        <Grid
+                                            ColumnDefinitions="*,Auto"
+                                            Margin="0,0,0,8">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Classes="body" Text="{Binding Name}" />
+                                                <TextBlock Classes="hint" Text="{Binding Code}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                Spacing="1">
+                                                <TextBlock
+                                                    Classes="mono down"
+                                                    Classes.up="{Binding IsUp}"
+                                                    HorizontalAlignment="Right"
+                                                    Text="{Binding ChangeText}" />
+                                                <TextBlock
+                                                    Classes="hint mono"
+                                                    HorizontalAlignment="Right"
+                                                    Text="{Binding PriceText}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding NoteText}"
+                    TextWrapping="Wrap" />
+                <TextBlock Classes="hint" Text="{Binding StatusText}" />
+            </StackPanel>
+        </arc:ScrollArea>
+    </Grid>
+</UserControl>

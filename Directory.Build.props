@@ -1,0 +1,42 @@
+<Project>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <InvariantGlobalization>false</InvariantGlobalization>
+        <AvaloniaVersion>12.2.1</AvaloniaVersion>
+        <ArcVersion>1.3.2</ArcVersion>
+
+        <!-- 应用版本的唯一来源：界面从程序集读，发版只改这一处 -->
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+
+    <!--
+      Native AOT 是可选的发布模式：dotnet publish ... -p:BuildAot=true
+      默认 JIT 构建 / 测试不进入这一组，行为完全不变。
+
+        * JsonSerializerIsReflectionEnabledByDefault：PublishAot=true 时这个开关默认关闭，
+          会让 source-gen 上下文链尾的反射兜底解析器失效，必须显式打开；
+        * IlcGenerateCompleteTypeMetadata 保留全部代码与反射元数据，Avalonia 的模板、
+          XAML 加载、DI 与 Arc 控件的令牌查找才不会被裁掉；
+        * 本项目自己的 DTO 由 StockNext.Data/Serialization/StockJsonContext.cs 覆盖。
+    -->
+    <PropertyGroup Condition="'$(BuildAot)' == 'true'">
+        <PublishAot>true</PublishAot>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+        <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+        <IlcGenerateCompleteTypeMetadata>true</IlcGenerateCompleteTypeMetadata>
+        <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+        <TrimmerSingleWarn>false</TrimmerSingleWarn>
+        <!-- AOT 产物不需要托管 pdb -->
+        <DebugType>none</DebugType>
+        <!--
+          IL2xxx / IL3xxx 是裁剪与运行时代码生成的静态告警。本配置下由
+          「完整类型元数据 + 程序集 root + source-gen JSON」显式覆盖，属于假阳性。
+        -->
+        <NoWarn>$(NoWarn);IL2026;IL2055;IL2060;IL2062;IL2067;IL2070;IL2072;IL2075;IL2077;IL2080;IL2090;IL2111;IL3000;IL3050</NoWarn>
+    </PropertyGroup>
+</Project>

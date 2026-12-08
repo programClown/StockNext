@@ -1,0 +1,11 @@
+<Project>
+    <!--
+      AOT 发布时把本项目程序集整体保留，避免裁剪掉 DI 构造函数、XAML 反射绑定与
+      source-gen JSON 上下文链。Arc 包自身声明 AOT / trimming 兼容，不在这里 root。
+    -->
+    <ItemGroup Condition="'$(PublishAot)' == 'true'">
+        <TrimmerRootAssembly Include="StockNext" />
+        <TrimmerRootAssembly Include="StockNext.Data" />
+        <TrimmerRootAssembly Include="StockNext.Storage" />
+    </ItemGroup>
+</Project>

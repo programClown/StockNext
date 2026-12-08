@@ -1,0 +1,151 @@
+<UserControl
+    d:DesignHeight="720"
+    d:DesignWidth="1180"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.ReportsView"
+    x:DataType="vm:ReportsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="title" Text="报告中心" />
+                <TextBlock Classes="hint" Text="{Binding StatusText}" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Command="{Binding OpenFolderCommand}"
+                    Content="打开目录"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Classes="accent"
+                    Command="{Binding GenerateMarketReportCommand}"
+                    Content="生成市场复盘"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="300,*"
+            ColumnSpacing="10"
+            Margin="26,0,26,26">
+
+            <Border
+                Classes="card"
+                Grid.Column="0"
+                Padding="10">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock
+                        Classes="section"
+                        Margin="4,2,0,8"
+                        Text="历史报告" />
+                    <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="6">
+                            <ItemsControl ItemsSource="{Binding Reports}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:ReportRow">
+                                        <arc:Button
+                                            Classes="chain"
+                                            Classes.selected="{Binding IsSelected}"
+                                            Command="{Binding $parent[UserControl].((vm:ReportsViewModel)DataContext).SelectReportCommand}"
+                                            CommandParameter="{Binding Id}"
+                                            HorizontalContentAlignment="Stretch"
+                                            Margin="0,0,0,6"
+                                            Padding="10,8"
+                                            Variant="Ghost">
+                                            <StackPanel Spacing="3">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock
+                                                        Classes="body"
+                                                        FontWeight="Medium"
+                                                        Text="{Binding Title}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <arc:Badge
+                                                        Grid.Column="1"
+                                                        Content="{Binding KindText}"
+                                                        Size="Small"
+                                                        Tone="Neutral" />
+                                                </Grid>
+                                                <TextBlock
+                                                    Classes="hint"
+                                                    Text="{Binding Summary}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="hint" Text="{Binding CreatedText}" />
+                                            </StackPanel>
+                                        </arc:Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <arc:EmptyState
+                                Description="生成第一份市场复盘后，报告会保存在 SQLite 并导出为 Markdown。"
+                                IsVisible="{Binding !HasSelection}"
+                                Title="还没有报告" />
+                        </StackPanel>
+                    </arc:ScrollArea>
+                </Grid>
+            </Border>
+
+            <Border
+                Classes="card"
+                Grid.Column="1">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid
+                        ColumnDefinitions="*,Auto"
+                        Margin="18,12,18,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="{Binding SelectedReport.Title}" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding SelectedReport.CreatedText}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <arc:Button
+                                Command="{Binding ExportCommand}"
+                                Content="导出 Markdown"
+                                IsEnabled="{Binding HasSelection}"
+                                Size="Small"
+                                Variant="Secondary" />
+                            <arc:Button
+                                Command="{Binding DeleteCommand}"
+                                Content="删除"
+                                IsEnabled="{Binding HasSelection}"
+                                Size="Small"
+                                Variant="Ghost" />
+                        </StackPanel>
+                    </Grid>
+
+                    <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <arc:Markdown
+                            Margin="18,4,18,18"
+                            Text="{Binding MarkdownText}" />
+                    </arc:ScrollArea>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
