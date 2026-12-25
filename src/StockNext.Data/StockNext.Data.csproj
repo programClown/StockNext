@@ -8,6 +8,8 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <!-- 文字型 PDF 财报解析（纯 .NET，支持中文 ToUnicode 映射）；替代 Python 侧 PDF 库，AOT 友好。 -->
+        <PackageReference Include="PdfPig" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,3 +1,4 @@
-# A 股行情（akshare 在 PyPI 镜像上可用；若环境里已装 tkshare，脚本会优先用它）
+# A 股行情（akshare / tkshare 免费公开接口；配置了 Tushare Token 时脚本优先用 tushare，更稳定）
+tushare>=1.4.0
 akshare>=1.18.0
 pandas>=2.0.0

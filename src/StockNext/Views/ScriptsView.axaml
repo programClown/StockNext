@@ -19,7 +19,7 @@
             Margin="26,18,26,10">
             <StackPanel Spacing="3">
                 <TextBlock Classes="title" Text="Python 脚本" />
-                <TextBlock Classes="hint" Text="用 tkshare / akshare 拉取 A 股数据；脚本目录里的任意 .py 都能在这里运行。" />
+                <TextBlock Classes="hint" Text="优先使用 Tushare Pro（token 在设置页配置，保存在 data\tushare.json），未配置时回退 akshare / tkshare；脚本目录里的任意 .py 都能在这里运行。" />
             </StackPanel>
             <StackPanel
                 Grid.Column="1"
@@ -124,38 +124,38 @@
                             Text="{Binding DependencySummary}"
                             TextWrapping="Wrap" />
 
-                        <arc:ScrollArea
-                            HorizontalScrollBarVisibility="Disabled"
-                            MaxHeight="170">
-                            <ItemsControl ItemsSource="{Binding Dependencies}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="rows:DependencyRow">
-                                        <Border Classes="row" Margin="0,0,0,4">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                <StackPanel Spacing="1">
-                                                    <TextBlock
-                                                        Classes="body"
-                                                        FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
-                                                        Text="{Binding Name}" />
-                                                    <TextBlock Classes="hint" Text="{Binding RequirementText}" />
-                                                </StackPanel>
+                        <ListBox
+                            ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                            ItemsSource="{Binding Dependencies}"
+                            MaxHeight="170"
+                            SelectionMode="Single">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="rows:DependencyRow">
+                                    <Border Classes="row" Margin="0,0,0,4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <StackPanel Spacing="1">
                                                 <TextBlock
-                                                    Classes="hint mono"
-                                                    Grid.Column="1"
-                                                    Text="{Binding InstalledText}"
-                                                    VerticalAlignment="Center" />
-                                                <arc:Badge
-                                                    Grid.Column="2"
-                                                    Content="{Binding StateText}"
-                                                    Size="Small"
-                                                    Tone="{Binding Tone}"
-                                                    VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </arc:ScrollArea>
+                                                    Classes="body"
+                                                    FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}"
+                                                    Text="{Binding Name}" />
+                                                <TextBlock Classes="hint" Text="{Binding RequirementText}" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Classes="hint mono"
+                                                Grid.Column="1"
+                                                Text="{Binding InstalledText}"
+                                                VerticalAlignment="Center" />
+                                            <arc:Badge
+                                                Grid.Column="2"
+                                                Content="{Binding StateText}"
+                                                Size="Small"
+                                                Tone="{Binding Tone}"
+                                                VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <arc:Button
@@ -194,47 +194,46 @@
                                 Size="Small"
                                 Variant="Ghost" />
                         </Grid>
-                        <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding Scripts}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="rows:ScriptRow">
-                                        <Border Classes="row" Margin="0,0,0,6">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                <StackPanel Spacing="2">
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <TextBlock
-                                                            Classes="body"
-                                                            FontWeight="Medium"
-                                                            Text="{Binding Name}"
-                                                            TextTrimming="CharacterEllipsis" />
-                                                        <arc:Badge
-                                                            Content="{Binding KindText}"
-                                                            Size="Small"
-                                                            Tone="Neutral" />
-                                                    </StackPanel>
-                                                    <TextBlock
-                                                        Classes="hint"
-                                                        Text="{Binding Description}"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock
-                                                        Classes="hint mono"
-                                                        Text="{Binding FileName}"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                                <arc:Button
-                                                    Grid.Column="1"
-                                                    Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).RunScriptCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    Content="运行"
+                        <ListBox
+                            Grid.Row="1"
+                            ItemsSource="{Binding Scripts}"
+                            SelectedItem="{Binding SelectedScript, Mode=TwoWay}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="rows:ScriptRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <StackPanel Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock
+                                                    Classes="body"
+                                                    FontWeight="Medium"
+                                                    Text="{Binding Name}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <arc:Badge
+                                                    Content="{Binding KindText}"
                                                     Size="Small"
-                                                    Variant="Secondary"
-                                                    VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </arc:ScrollArea>
+                                                    Tone="Neutral" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Classes="hint"
+                                                Text="{Binding Description}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                Classes="hint mono"
+                                                Text="{Binding FileName}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <arc:Button
+                                            Grid.Column="1"
+                                            Command="{Binding $parent[UserControl].((vm:ScriptsViewModel)DataContext).RunScriptCommand}"
+                                            CommandParameter="{Binding}"
+                                            Content="运行"
+                                            Size="Small"
+                                            Variant="Secondary"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Grid>
                 </Border>
             </Grid>

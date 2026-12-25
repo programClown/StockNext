@@ -1,5 +1,13 @@
 namespace StockNext.Storage.Models;
 
+/// <summary>本地保存的 Tushare Token 记录（数据目录 tushare.json）。</summary>
+public sealed class TushareTokenRecord
+{
+    public string Token { get; set; } = string.Empty;
+    public DateTime SavedAt { get; set; } = DateTime.Now;
+    public string Note { get; set; } = "Tushare Pro token（本地保存，不会上传到别处）";
+}
+
 /// <summary>一条保存的策略（脑图工作流的持久化形式）。</summary>
 public sealed class StrategyRecord
 {
@@ -46,6 +54,47 @@ public sealed class WatchItem
     public string Name { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
     public DateTime AddedAt { get; set; } = DateTime.Now;
+}
+
+/// <summary>一份已解析并保存的财报（按《手把手教你读财报》的框架提取）。</summary>
+public sealed class FilingRecord
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string StockCode { get; set; } = string.Empty;
+    public string StockName { get; set; } = string.Empty;
+    public string CompanyName { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string ReportType { get; set; } = string.Empty;
+    public string Period { get; set; } = string.Empty;
+    /// <summary>local / cninfo</summary>
+    public string Source { get; set; } = "local";
+    public string SourceUrl { get; set; } = string.Empty;
+    public string LocalPath { get; set; } = string.Empty;
+    public string FileHash { get; set; } = string.Empty;
+    public int PageCount { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    public int Score { get; set; }
+    public string Summary { get; set; } = string.Empty;
+    /// <summary>FilingAnalysis 的 JSON（camelCase）。</summary>
+    public string AnalysisJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
+/// <summary>一次海龟交易法则分析（按《海龟交易法则》原版法则 + 第十章系统）。</summary>
+public sealed class TurtleRecord
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Source { get; set; } = "demo";
+    public string AsOf { get; set; } = string.Empty;
+    public double Close { get; set; }
+    public double NValue { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    public string Summary { get; set; } = string.Empty;
+    /// <summary>TurtleAnalysis 的 JSON（camelCase）。</summary>
+    public string AnalysisJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
 /// <summary>一次 AI 策略对话：自然语言想法、模型回复与生成的策略步骤。</summary>

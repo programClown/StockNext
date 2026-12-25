@@ -8,7 +8,7 @@ using TKCode.Arc;
 
 namespace StockNext.ViewModels.Pages;
 
-public sealed partial class ChainOption : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed class ChainOption
 {
     public ChainOption(SectorChain chain) => Chain = chain;
 
@@ -16,9 +16,7 @@ public sealed partial class ChainOption : CommunityToolkit.Mvvm.ComponentModel.O
     public string Id => Chain.Id;
     public string Name => Chain.Name;
     public string Summary => Chain.Summary;
-
-    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
-    private bool _isSelected;
+    public string TierCountText => $"{Chain.Tiers.Count} 个环节";
 }
 
 public sealed class TierRow
@@ -36,7 +34,11 @@ public partial class SectorViewModel : ObservableObject
 {
     private readonly IStockDataService _data;
     private readonly ReportService _reports;
+    private readonly List<StockQuote> _allStocks = [];
+    private readonly List<string> _sectorNames = [];
     private SectorChain? _chain;
+    private bool _syncingSelection;
+    private bool _syncingFilter;
 
     public SectorViewModel(IStockDataService data, ReportService reports)
     {
@@ -44,23 +46,33 @@ public partial class SectorViewModel : ObservableObject
         _reports = reports;
         foreach (var chain in DemoData.Chains)
             Chains.Add(new ChainOption(chain));
+        _syncingSelection = true;
+        SelectedChain = Chains.FirstOrDefault(c => c.Id == SelectedChainId) ?? Chains.FirstOrDefault();
+        _syncingSelection = false;
     }
 
     public ObservableCollection<ChainOption> Chains { get; } = [];
     public ObservableCollection<TierRow> Tiers { get; } = [];
     public ObservableCollection<StockRow> Stocks { get; } = [];
     public ObservableCollection<DataGridRow> GridRows { get; } = [];
+    /// <summary>桑基图下方的环节筛选标签：名称 + 成分股家数。</summary>
+    public ObservableCollection<SelectItem> SectorOptions { get; } = [];
 
+    [ObservableProperty] private ChainOption? _selectedChain;
     [ObservableProperty] private string _selectedChainId = "semiconductor";
     [ObservableProperty] private string _chainName = "半导体产业链";
     [ObservableProperty] private string _chainSummary = string.Empty;
     [ObservableProperty] private string _sourceText = "演示数据";
     [ObservableProperty] private string _statusText = "选择一条产业链查看上下游。";
+    [ObservableProperty] private string _stocksTitle = "成分股";
+    [ObservableProperty] private string _stocksCountText = "0 家";
+    [ObservableProperty] private bool _isStocksFullScreen;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private IReadOnlyList<SankeyFlowNode> _sankeyNodes = [];
     [ObservableProperty] private IReadOnlyList<SankeyFlowLink> _sankeyLinks = [];
     [ObservableProperty] private IReadOnlyList<string> _sankeyColumns = ["上游", "中游", "下游"];
     [ObservableProperty] private string _hotSectorText = string.Empty;
+    [ObservableProperty] private int _selectedSectorIndex;
 
     public async Task ActivateAsync(CancellationToken ct = default)
     {
@@ -74,6 +86,24 @@ public partial class SectorViewModel : ObservableObject
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync(SelectedChainId, CancellationToken.None);
+
+    [RelayCommand]
+    private void ToggleStocksFullScreen() => IsStocksFullScreen = !IsStocksFullScreen;
+
+    partial void OnSelectedChainChanged(ChainOption? value)
+    {
+        if (_syncingSelection || value is null || IsBusy)
+            return;
+        if (!string.Equals(value.Id, SelectedChainId, StringComparison.Ordinal))
+            _ = LoadAsync(value.Id, CancellationToken.None);
+    }
+
+    partial void OnSelectedSectorIndexChanged(int value)
+    {
+        if (_syncingFilter)
+            return;
+        ApplyStockFilter();
+    }
 
     [RelayCommand]
     private async Task GenerateReportAsync()
@@ -100,6 +130,9 @@ public partial class SectorViewModel : ObservableObject
     private async Task LoadAsync(string id, CancellationToken ct)
     {
         SelectedChainId = id;
+        _syncingSelection = true;
+        SelectedChain = Chains.FirstOrDefault(c => c.Id == id) ?? SelectedChain;
+        _syncingSelection = false;
         try
         {
             IsBusy = true;
@@ -127,9 +160,6 @@ public partial class SectorViewModel : ObservableObject
 
     private void Apply(SectorChain chain)
     {
-        foreach (var option in Chains)
-            option.IsSelected = string.Equals(option.Id, chain.Id, StringComparison.Ordinal);
-
         _chain = chain;
         ChainName = chain.Name;
         ChainSummary = chain.Summary;
@@ -158,15 +188,79 @@ public partial class SectorViewModel : ObservableObject
             .Select(l => new SankeyFlowLink(l.Source, l.Target, l.Value))
             .ToList();
 
+        _allStocks.Clear();
+        _allStocks.AddRange(chain.Stocks.OrderByDescending(s => s.ChangePercent));
+        BuildSectorOptions(chain);
+        ApplyStockFilter();
+    }
+
+    private void BuildSectorOptions(SectorChain chain)
+    {
+        _syncingFilter = true;
+        try
+        {
+            SectorOptions.Clear();
+            _sectorNames.Clear();
+
+            var ordered = new List<string>();
+            var counts = _allStocks
+                .GroupBy(s => string.IsNullOrWhiteSpace(s.Sector) ? "未分类" : s.Sector, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            foreach (var tier in chain.Tiers)
+            {
+                foreach (var sector in tier.Sectors)
+                {
+                    if (!ordered.Contains(sector, StringComparer.Ordinal))
+                        ordered.Add(sector);
+                }
+            }
+
+            foreach (var sector in counts.Keys)
+            {
+                if (!ordered.Contains(sector, StringComparer.Ordinal))
+                    ordered.Add(sector);
+            }
+
+            SectorOptions.Add(new SelectItem { Content = $"全部 {_allStocks.Count} 家", Value = string.Empty });
+            foreach (var sector in ordered)
+            {
+                _sectorNames.Add(sector);
+                SectorOptions.Add(new SelectItem
+                {
+                    Content = $"{sector} {counts.GetValueOrDefault(sector)} 家",
+                    Value = sector
+                });
+            }
+
+            // 先复位再置 0，强制通知 ChipGroup 把「全部」标记为选中。
+            SelectedSectorIndex = -1;
+            SelectedSectorIndex = 0;
+        }
+        finally
+        {
+            _syncingFilter = false;
+        }
+    }
+
+    private void ApplyStockFilter()
+    {
+        var sector = SelectedSectorIndex > 0 && SelectedSectorIndex <= _sectorNames.Count
+            ? _sectorNames[SelectedSectorIndex - 1]
+            : null;
+
         Stocks.Clear();
         GridRows.Clear();
-        foreach (var quote in chain.Stocks)
+        foreach (var quote in _allStocks)
         {
+            if (sector is not null && !string.Equals(quote.Sector, sector, StringComparison.Ordinal))
+                continue;
+
             Stocks.Add(new StockRow(quote));
             GridRows.Add(new DataGridRow(quote.Code)
             {
                 { "code", quote.Code },
                 { "name", quote.Name },
+                { "sector", string.IsNullOrWhiteSpace(quote.Sector) ? sector ?? "未分类" : quote.Sector },
                 { "price", (decimal)quote.Price },
                 { "change", (decimal)quote.ChangePercent },
                 { "turnover", (decimal)quote.TurnoverRate },
@@ -174,5 +268,10 @@ public partial class SectorViewModel : ObservableObject
                 { "signals", string.Join(" · ", quote.Signals) }
             });
         }
+
+        StocksTitle = sector is null ? "成分股" : $"成分股 · {sector}";
+        StocksCountText = sector is null
+            ? $"共 {GridRows.Count} 家"
+            : $"{GridRows.Count} 家 / 共 {_allStocks.Count} 家";
     }
 }

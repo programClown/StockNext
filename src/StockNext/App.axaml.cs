@@ -37,6 +37,8 @@ public partial class App : Application
         services.AddSingleton<ReportsViewModel>();
         services.AddSingleton<ScriptsViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<FilingViewModel>();
+        services.AddSingleton<TurtleViewModel>();
         services.AddSingleton<MainViewModel>();
 
         Services = services.BuildServiceProvider();
@@ -124,6 +126,31 @@ public partial class App : Application
                 AppLog.Write($"ai plan generated prompt={prompt} apply={apply}");
             }
 
+            // Tushare 冒烟：--tushare-test 读取本地 token，验证 trade_cal 与 2000 积分接口。
+            if (Array.IndexOf(args, "--tushare-test") >= 0)
+            {
+                var token = Services.GetRequiredService<IConfigStore>().Current.TushareToken;
+                var (ok, message) = await TushareClient.TestTokenAsync(token).ConfigureAwait(false);
+                AppLog.Write($"tushare test ok={ok} {message}");
+            }
+
+            // 报告清空冒烟：--reports-clear 调用报告中心的「全部删除」。
+            if (Array.IndexOf(args, "--reports-clear") >= 0)
+            {
+                var reports = Services.GetRequiredService<ReportService>();
+                var removed = await reports.DeleteAllAsync().ConfigureAwait(false);
+                AppLog.Write($"reports cleared {removed}");
+            }
+
+            // 单条删除冒烟：--reports-delete <id> 删除一份报告（含导出的 Markdown）。
+            var deleteReportArg = Array.IndexOf(args, "--reports-delete");
+            if (deleteReportArg >= 0 && deleteReportArg + 1 < args.Length)
+            {
+                var reports = Services.GetRequiredService<ReportService>();
+                await reports.DeleteAsync(args[deleteReportArg + 1]).ConfigureAwait(false);
+                AppLog.Write($"report deleted {args[deleteReportArg + 1]}");
+            }
+
             // 命令行直达页面：StockNext.exe --page reports
             // 自动化 / 定时复盘：--report 生成一份市场复盘后打开报告页。
             if (Array.IndexOf(args, "--report") >= 0)
@@ -156,6 +183,58 @@ public partial class App : Application
                     await strategy.SaveCommand.ExecuteAsync(null);
                 });
                 AppLog.Write($"strategy saved id={strategy.StrategyId}");
+            }
+
+            // 财报研读冒烟：--filing "D:\path\年度报告.pdf" 解析本地 PDF、入库并生成报告。
+            var filingArg = Array.IndexOf(args, "--filing");
+            if (filingArg >= 0 && filingArg + 1 < args.Length)
+            {
+                var filingVm = Services.GetRequiredService<FilingViewModel>();
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await filingVm.ActivateAsync();
+                    filingVm.LocalPath = args[filingArg + 1];
+                    await filingVm.AnalyzeLocalCommand.ExecuteAsync(null);
+                });
+                AppLog.Write($"filing smoke done {filingVm.StatusText}");
+            }
+
+            // 巨潮网冒烟：--cninfo 600519 --cninfo-download（查询并下载首份年度报告解析）。
+            var cninfoArg = Array.IndexOf(args, "--cninfo");
+            if (cninfoArg >= 0 && cninfoArg + 1 < args.Length)
+            {
+                var filingVm = Services.GetRequiredService<FilingViewModel>();
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await filingVm.ActivateAsync();
+                    filingVm.CninfoCode = args[cninfoArg + 1];
+                    await filingVm.QueryCninfoCommand.ExecuteAsync(null);
+                    if (Array.IndexOf(args, "--cninfo-download") >= 0)
+                    {
+                        var target = filingVm.CninfoResults.FirstOrDefault(r => r.Announcement.CategoryName == "年度报告")
+                                     ?? filingVm.CninfoResults.FirstOrDefault();
+                        if (target is not null)
+                            await filingVm.DownloadAnnouncementCommand.ExecuteAsync(target);
+                    }
+                });
+                AppLog.Write($"cninfo smoke done {filingVm.StatusText}");
+            }
+
+            // 海龟法则冒烟：--turtle 600519 [--capital 1000000] 拉日线、计算并入库。
+            var turtleArg = Array.IndexOf(args, "--turtle");
+            if (turtleArg >= 0 && turtleArg + 1 < args.Length)
+            {
+                var turtleVm = Services.GetRequiredService<TurtleViewModel>();
+                var capitalArg = Array.IndexOf(args, "--capital");
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await turtleVm.ActivateAsync();
+                    turtleVm.Code = args[turtleArg + 1];
+                    if (capitalArg >= 0 && capitalArg + 1 < args.Length)
+                        turtleVm.CapitalText = args[capitalArg + 1];
+                    await turtleVm.AnalyzeCommand.ExecuteAsync(null);
+                });
+                AppLog.Write($"turtle smoke done {turtleVm.StatusText}");
             }
 
             var index = Array.IndexOf(args, "--page");

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using StockNext.Data.Models;
+using StockNext.Storage;
 
 namespace StockNext.Data.Services;
 
@@ -54,11 +55,13 @@ public interface IPythonBridge
 public sealed class PythonBridge : IPythonBridge
 {
     private const string Requirements = "requirements.txt";
+    private readonly IConfigStore _config;
     private string _systemPython = string.Empty;
     private PythonEnvironmentStatus _status = new() { Message = "尚未检测 Python" };
 
-    public PythonBridge()
+    public PythonBridge(IConfigStore config)
     {
+        _config = config;
         ScriptsDirectory = Storage.StoragePaths.Scripts;
     }
 
@@ -395,11 +398,13 @@ public sealed class PythonBridge : IPythonBridge
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
             return new PythonRunResult { ExitCode = -1, Stderr = "Python 尚未就绪" };
 
-        return await RunAsync(exe, ["-u", path], stdinJson, timeout, log, ct).ConfigureAwait(false);
+        return await RunAsync(exe, ["-u", path], stdinJson, timeout, log, ct,
+            _config.Current.TushareToken).ConfigureAwait(false);
     }
 
     private static async Task<PythonRunResult> RunAsync(string exe, IReadOnlyList<string> arguments,
-        string? stdinJson, TimeSpan timeout, IProgress<string>? log, CancellationToken ct)
+        string? stdinJson, TimeSpan timeout, IProgress<string>? log, CancellationToken ct,
+        string? tushareToken = null)
     {
         var output = new StringBuilder();
         var error = new StringBuilder();
@@ -419,6 +424,10 @@ public sealed class PythonBridge : IPythonBridge
         startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.Environment["PYTHONUTF8"] = "1";
         startInfo.Environment["PYTHONUNBUFFERED"] = "1";
+        // Python 侧把可复用的行情缓存写到 数据目录\cache，与 C# 侧共用同一份本地化数据目录。
+        startInfo.Environment["STOCKNEXT_DATA_DIR"] = Storage.StoragePaths.Root;
+        if (!string.IsNullOrWhiteSpace(tushareToken))
+            startInfo.Environment["TUSHARE_TOKEN"] = tushareToken.Trim();
 
         using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, e) =>

@@ -21,6 +21,8 @@ public partial class MainViewModel : ObservableObject
     private readonly HashSet<string> _loadedPages = new(StringComparer.Ordinal);
     private CancellationTokenSource? _navCts;
     private int _navVersion;
+    /// <summary>当前真正显示的页面。不能用 SidebarSelectedKey 判断：Sidebar.SelectedKey 双向绑定会在命令执行前先写入新值。</summary>
+    private string _currentPageKey = "dashboard";
 
     public MainViewModel(
         IStockDataService data,
@@ -33,7 +35,9 @@ public partial class MainViewModel : ObservableObject
         AiViewModel ai,
         ReportsViewModel reportsPage,
         ScriptsViewModel scripts,
-        SettingsViewModel settings)
+        SettingsViewModel settings,
+        FilingViewModel filing,
+        TurtleViewModel turtle)
     {
         _data = data;
         _config = config;
@@ -46,6 +50,8 @@ public partial class MainViewModel : ObservableObject
         ReportsPage = reportsPage;
         Scripts = scripts;
         Settings = settings;
+        Filing = filing;
+        Turtle = turtle;
 
         Ai.PlanRequested += async (_, plan) =>
         {
@@ -75,6 +81,8 @@ public partial class MainViewModel : ObservableObject
     public ReportsViewModel ReportsPage { get; }
     public ScriptsViewModel Scripts { get; }
     public SettingsViewModel Settings { get; }
+    public FilingViewModel Filing { get; }
+    public TurtleViewModel Turtle { get; }
     public ReportService Reports { get; }
 
     public static string VersionText =>
@@ -87,6 +95,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isSectorPage;
     [ObservableProperty] private bool _isAiPage;
     [ObservableProperty] private bool _isReportsPage;
+    [ObservableProperty] private bool _isFilingPage;
+    [ObservableProperty] private bool _isTurtlePage;
     [ObservableProperty] private bool _isScriptsPage;
     [ObservableProperty] private bool _isSettingsPage;
     [ObservableProperty] private string _dataSourceCaption = "数据 · 演示";
@@ -111,13 +121,19 @@ public partial class MainViewModel : ObservableObject
 
         // 已加载过的页面直接切换，不再查数据；重复点击当前页也忽略。
         var alreadyLoaded = _loadedPages.Contains(key) || (key == "dashboard" && Dashboard.HasData);
-        if (key == SidebarSelectedKey && alreadyLoaded)
+        if (key == _currentPageKey)
+        {
+            // 侧栏双向绑定可能已把 SelectedKey 改成同一个值；这里只保证选中态同步。
+            if (SidebarSelectedKey != key)
+                SidebarSelectedKey = key;
             return;
+        }
 
         _navCts?.Cancel();
         var cts = new CancellationTokenSource();
         _navCts = cts;
         var version = ++_navVersion;
+        _currentPageKey = key;
 
         // 先切页面与选中态，让侧栏立即响应。
         SidebarSelectedKey = key;
@@ -127,6 +143,8 @@ public partial class MainViewModel : ObservableObject
         IsSectorPage = key == "sector";
         IsAiPage = key == "ai";
         IsReportsPage = key == "reports";
+        IsFilingPage = key == "filing";
+        IsTurtlePage = key == "turtle";
         IsScriptsPage = key == "scripts";
         IsSettingsPage = key == "settings";
 
@@ -180,6 +198,8 @@ public partial class MainViewModel : ObservableObject
         "sector" => Sector.ActivateAsync(ct),
         "ai" => Ai.ActivateAsync(ct),
         "reports" => ReportsPage.ActivateAsync(ct),
+        "filing" => Filing.ActivateAsync(ct),
+        "turtle" => Turtle.ActivateAsync(ct),
         "scripts" => Scripts.ActivateAsync(ct),
         "settings" => Settings.ActivateAsync(ct),
         _ => Task.CompletedTask
@@ -193,6 +213,8 @@ public partial class MainViewModel : ObservableObject
         "sector" => "正在载入产业链…",
         "ai" => "正在载入 AI 投研历史…",
         "reports" => "正在载入报告…",
+        "filing" => "正在载入财报研读记录…",
+        "turtle" => "正在载入海龟分析记录…",
         "scripts" => "正在检查 Python 环境…",
         "settings" => "正在载入设置…",
         _ => "正在加载…"

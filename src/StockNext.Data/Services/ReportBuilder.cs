@@ -9,12 +9,20 @@ public static class ReportBuilder
 {
     private static readonly CultureInfo Cn = CultureInfo.GetCultureInfo("zh-CN");
 
+    private static string SourceLabel(string? source) => source switch
+    {
+        "tushare" => "Tushare Pro 实时行情",
+        "cache" => "上次缓存的本地行情",
+        "demo" => "内置演示数据",
+        _ => "Python 实时行情"
+    };
+
     public static (string Title, string Summary, string Markdown) MarketReport(MarketSnapshot snapshot)
     {
         var md = new StringBuilder();
         md.AppendLine($"# 市场复盘 · {snapshot.AsOf:yyyy-MM-dd HH:mm}");
         md.AppendLine();
-        md.AppendLine($"> 数据来源：{(snapshot.Source == "demo" ? "内置演示数据" : "Python 实时行情")} · 生成时间 {snapshot.AsOf:yyyy-MM-dd HH:mm}");
+        md.AppendLine($"> 数据来源：{SourceLabel(snapshot.Source)} · 生成时间 {snapshot.AsOf:yyyy-MM-dd HH:mm}");
         md.AppendLine();
         md.AppendLine("## 指数与情绪");
         md.AppendLine();
@@ -75,7 +83,7 @@ public static class ReportBuilder
         var md = new StringBuilder();
         md.AppendLine($"# 选股报告 · {strategyName}");
         md.AppendLine();
-        md.AppendLine($"> 数据来源：{(result.Source == "demo" ? "内置演示数据" : "Python 实时行情")} · 生成时间 {result.GeneratedAt:yyyy-MM-dd HH:mm} · 扫描 {result.Scanned} 只，命中 {result.Matched} 只");
+        md.AppendLine($"> 数据来源：{SourceLabel(result.Source)} · 生成时间 {result.GeneratedAt:yyyy-MM-dd HH:mm} · 扫描 {result.Scanned} 只，命中 {result.Matched} 只");
         md.AppendLine();
 
         md.AppendLine("## 筛选条件");
@@ -134,7 +142,7 @@ public static class ReportBuilder
         var md = new StringBuilder();
         md.AppendLine($"# 产业链报告 · {chain.Name}");
         md.AppendLine();
-        md.AppendLine($"> 数据来源：{(chain.Source == "demo" ? "内置演示数据" : "Python 实时行情")} · 生成时间 {DateTime.Now:yyyy-MM-dd HH:mm}");
+        md.AppendLine($"> 数据来源：{SourceLabel(chain.Source)} · 生成时间 {DateTime.Now:yyyy-MM-dd HH:mm}");
         md.AppendLine();
         md.AppendLine(chain.Summary);
         md.AppendLine();
@@ -165,6 +173,264 @@ public static class ReportBuilder
         var summary = $"{chain.Name}：{chain.Tiers.Count} 个环节，{chain.Stocks.Count} 只成分股";
         return (title, summary, md.ToString());
     }
+
+    // ================================================================== 财报研读报告
+
+    public static (string Title, string Summary, string Markdown) FilingReport(FilingAnalysis a)
+    {
+        var md = new StringBuilder();
+        var m = a.Metrics;
+        md.AppendLine($"# 财报研读 · {a.StockName} {(string.IsNullOrEmpty(a.Period) ? a.ReportTitle : a.Period)}");
+        md.AppendLine();
+        md.AppendLine($"> 依据《手把手教你读财报》的框架提取与排除法检查 · 生成时间 {a.AnalyzedAt:yyyy-MM-dd HH:mm} · 数据来源：{(a.Source.Source == "cninfo" ? "巨潮资讯网" : "本地 PDF")} · PDF 共 {a.PageCount} 页");
+        md.AppendLine();
+        md.AppendLine($"## 初筛结论：{a.Verdict}（{a.Score} 分）");
+        md.AppendLine();
+        md.AppendLine(a.VerdictReason);
+        md.AppendLine();
+        md.AppendLine($"> 重要说明：财报是用来排除企业的。本结论只做规则化的初筛，不是买入评级，也不构成投资建议。");
+        md.AppendLine();
+
+        md.AppendLine("## 公司、审计与重要提示");
+        md.AppendLine();
+        md.AppendLine("| 项目 | 提取结果 |");
+        md.AppendLine("|---|---|");
+        md.AppendLine($"| 公司 / 简称 / 代码 | {Dash(a.CompanyName)} / {Dash(a.StockName)} / {Dash(a.StockCode)} |");
+        md.AppendLine($"| 报告期 | {Dash(a.Period)}（{Dash(a.ReportType)}） |");
+        md.AppendLine($"| 审计意见 | {Dash(a.AuditOpinion)} |");
+        md.AppendLine($"| 会计师事务所 | {Dash(a.Auditor)} |");
+        md.AppendLine($"| 审计报告日期 | {Dash(a.AuditDate)} |");
+        md.AppendLine($"| 资金占用 / 违规担保 / 董事无法保证 | {Dash(a.ImportantFlags.FundOccupation)} / {Dash(a.ImportantFlags.IrregularGuarantee)} / {Dash(a.ImportantFlags.DirectorsCannotGuarantee)} |");
+        md.AppendLine();
+
+        md.AppendLine("## 核心数字");
+        md.AppendLine();
+        md.AppendLine("| 指标 | 本期 | 上期 | 同比 |");
+        md.AppendLine("|---|---:|---:|---:|");
+        md.AppendLine($"| 营业收入（亿元） | {Yi(m.Revenue)} | {Yi(m.RevenuePrior)} | {PctChg(m.Revenue, m.RevenuePrior)} |");
+        md.AppendLine($"| 归母净利润（亿元） | {Yi(m.AttributableNetProfit)} | {Yi(m.AttributableNetProfitPrior)} | {PctChg(m.AttributableNetProfit, m.AttributableNetProfitPrior)} |");
+        md.AppendLine($"| 扣非归母净利润（亿元） | {Yi(m.DeductedNetProfit)} | {Yi(m.DeductedNetProfitPrior)} | {PctChg(m.DeductedNetProfit, m.DeductedNetProfitPrior)} |");
+        md.AppendLine($"| 经营活动现金流净额（亿元） | {Yi(m.NetOperatingCashFlow)} | {Yi(m.NetOperatingCashFlowPrior)} | {PctChg(m.NetOperatingCashFlow, m.NetOperatingCashFlowPrior)} |");
+        md.AppendLine($"| 总资产（亿元） | {Yi(m.TotalAssets)} | {Yi(m.TotalAssetsPrior)} | {PctChg(m.TotalAssets, m.TotalAssetsPrior)} |");
+        md.AppendLine($"| 归母净资产（亿元） | {Yi(m.ParentEquity)} | {Yi(m.ParentEquityPrior)} | {PctChg(m.ParentEquity, m.ParentEquityPrior)} |");
+        md.AppendLine($"| 货币资金（亿元） | {Yi(m.MonetaryFunds)} | {Yi(m.MonetaryFundsPrior)} | {PctChg(m.MonetaryFunds, m.MonetaryFundsPrior)} |");
+        md.AppendLine($"| 存货（亿元） | {Yi(m.Inventory)} | {Yi(m.InventoryPrior)} | {PctChg(m.Inventory, m.InventoryPrior)} |");
+        md.AppendLine($"| 基本每股收益（元） | {(m.BasicEps is null ? "—" : m.BasicEps.Value.ToString("0.00", Cn))} | {(m.BasicEpsPrior is null ? "—" : m.BasicEpsPrior.Value.ToString("0.00", Cn))} | — |");
+        md.AppendLine();
+
+        md.AppendLine("## 排除法与警示项");
+        md.AppendLine();
+        var checks = a.Checks.Where(c => c.Status == "exclude").Concat(a.Checks.Where(c => c.Status == "warn"))
+            .Concat(a.Checks.Where(c => c.Status == "good")).Concat(a.Checks.Where(c => c.Status == "info")).ToList();
+        if (checks.Count == 0)
+            md.AppendLine("_没有识别到可判断的科目。_");
+        foreach (var check in checks)
+        {
+            md.AppendLine($"### [{StatusLabel(check.Status)}] {check.Title}（{check.Category}）");
+            md.AppendLine();
+            md.AppendLine(check.Detail);
+            if (!string.IsNullOrWhiteSpace(check.BookRef))
+                md.AppendLine();
+            if (!string.IsNullOrWhiteSpace(check.BookRef))
+                md.AppendLine($"> 书中依据：{check.BookRef}");
+            md.AppendLine();
+        }
+
+        if (a.Portrait is not null)
+        {
+            md.AppendLine("## 现金流肖像");
+            md.AppendLine();
+            md.AppendLine($"**{a.Portrait.Code} · {a.Portrait.Name}**：{a.Portrait.Description}{a.Portrait.Assessment}");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## 优质企业 5 组数据（第四章第三节）");
+        md.AppendLine();
+        foreach (var item in a.QualityConditions)
+            md.AppendLine($"- [{StatusLabel(item.Status)}] **{item.Title}**：{item.Detail}");
+        md.AppendLine();
+
+        md.AppendLine("## 财务指标");
+        md.AppendLine();
+        md.AppendLine("| 分组 | 指标 | 数值 | 公式 | 解读 |");
+        md.AppendLine("|---|---|---:|---|---|");
+        foreach (var r in a.Ratios)
+            md.AppendLine($"| {r.Group} | {r.Name} | {r.Value} | {r.Formula} | {r.Assessment} |");
+        md.AppendLine();
+
+        if (a.ManagementNotes.Count > 0)
+        {
+            md.AppendLine("## 董事会报告与重要事项要点");
+            md.AppendLine();
+            foreach (var note in a.ManagementNotes)
+                md.AppendLine($"- **{note.Title}**：{note.Text}");
+            md.AppendLine();
+        }
+
+        foreach (var statement in a.Statements)
+        {
+            md.AppendLine($"## {statement.Name}（第 {statement.StartPage}–{statement.EndPage} 页，原表单位：{statement.Unit}）");
+            md.AppendLine();
+            md.AppendLine("| 项目 | 本期（亿元） | 上期（亿元） |");
+            md.AppendLine("|---|---:|---:|");
+            foreach (var item in statement.Items)
+                md.AppendLine($"| {item.Label.Replace("|", "/")} | {YiRaw(item.Current)} | {YiRaw(item.Prior)} |");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## 使用说明");
+        md.AppendLine();
+        md.AppendLine("- 提取只做文本规则识别；数字以“元”统一换算后按亿元展示，个别版式差异可能漏项，关键结论请对照 PDF 原表。");
+        md.AppendLine("- 每条判断后的“书中依据”对应《手把手教你读财报》相应章节的方法；本报告不构成投资建议。");
+        md.AppendLine();
+
+        var title = $"财报研读 · {a.StockName} {a.Period}".Trim();
+        return (title, a.Summary, md.ToString());
+    }
+
+    // ================================================================== 海龟交易法则报告
+
+    public static (string Title, string Summary, string Markdown) TurtleReport(TurtleAnalysis a)
+    {
+        var md = new StringBuilder();
+        md.AppendLine($"# 海龟交易法则分析 · {a.Name}（{a.Code}）");
+        md.AppendLine();
+        md.AppendLine($"> 规则来源：《海龟交易法则》（柯蒂斯·费思）原版海龟交易法则与第十章海龟式交易系统 · 生成时间 {a.AsOf:yyyy-MM-dd HH:mm} · 数据来源：{(a.Source == "demo" ? "内置演示数据" : SourceLabel(a.Source))}（{a.Source}，{a.Adjust}）");
+        md.AppendLine();
+        md.AppendLine($"## 结论：{a.Verdict}");
+        md.AppendLine();
+        md.AppendLine(a.Summary);
+        md.AppendLine();
+        md.AppendLine("> 机械交易系统只给出概率与纪律，不预测未来；A 股无法做空，原文中的空头信号仅作趋势与风险参考。本报告不构成投资建议。");
+        md.AppendLine();
+
+        md.AppendLine("## N 与头寸单位（头寸规模）");
+        md.AppendLine();
+        md.AppendLine("| 项目 | 数值 |");
+        md.AppendLine("|---|---:|");
+        md.AppendLine($"| 最新收盘 / 涨跌 | {a.LastClose:N2}（{Signed(a.LastChangePct)}%） |");
+        md.AppendLine($"| 数据区间 | {a.FirstDate} ～ {a.LastDate}（{a.BarCount} 根日 K） |");
+        md.AppendLine($"| N = ATR(20) | {a.N:N2}（占股价 {a.NPercent:0.00}%） |");
+        md.AppendLine($"| 绝对波动幅度（1N × 每股） | {a.DollarVolatility:N2} 元 |");
+        md.AppendLine($"| 账户规模 | {a.Capital:N0} 元 |");
+        md.AppendLine($"| 1 个单位风险（账户 1%） | {a.UnitRisk:N0} 元 |");
+        md.AppendLine($"| 每单位股数（向下取整到 100 股） | {a.SharesPerUnitText} |");
+        md.AppendLine($"| 每单位市值 | {a.PositionValuePerUnit:N0} 元 |");
+        md.AppendLine($"| 市场状态（第二章） | {a.MarketState} · {a.MarketStateDetail} |");
+        md.AppendLine();
+
+        md.AppendLine("## 系统 1 / 系统 2 当前状态（历史回放至最新交易日）");
+        md.AppendLine();
+        foreach (var s in new[] { a.System1, a.System2 })
+        {
+            md.AppendLine($"### {s.Name}");
+            md.AppendLine();
+            md.AppendLine($"- 入市：{s.EntryRule}");
+            md.AppendLine($"- 退出：{s.ExitRule}");
+            md.AppendLine($"- 当前状态：**{s.Status}** · {s.SignalText}");
+            md.AppendLine($"- 向上突破触发价：{s.EntryUpper:N2}；向下突破参考价：{s.EntryLower:N2}；多头退出/跌破参考线：{s.ExitLower:N2}；止损参考：{s.CurrentStop:N2}");
+            if (!s.InPosition)
+                md.AppendLine($"- 上次突破：{(s.LastBreakoutWasWinner ? "盈利性突破（系统1 需等 55 日保障性突破）" : "亏损性突破或尚未突破（20 日突破有效）")}");
+            if (!string.IsNullOrWhiteSpace(s.PositionNote))
+                md.AppendLine($"- 持仓说明：{s.PositionNote}");
+            md.AppendLine();
+        }
+
+        if (a.Plan.Count > 0)
+        {
+            md.AppendLine($"## 分批建仓计划（按 {a.PlanSystemName}）");
+            md.AppendLine();
+            md.AppendLine($"以 {a.PlanBasePrice:N2} 为第 1 个单位触发价，每隔 0.5N 加仓，最多 4 个单位；加仓后全部头寸止损上移至最新单位 − 2N。");
+            md.AppendLine();
+            md.AppendLine("| 单位 | 触发价 | 加仓后统一止损 | 每单位股数 | 市值 | 其余单位风险 |");
+            md.AppendLine("|---:|---:|---:|---:|---:|---:|");
+            foreach (var p in a.Plan)
+                md.AppendLine($"| 第 {p.Unit} 单位 | {p.TriggerText} | {p.StopText} | {p.SharesText} | {p.ValueText} | {p.RiskText} |");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## 第十章六个海龟式系统当前读数");
+        md.AppendLine();
+        md.AppendLine("| 系统 | 规则 | 当前信号 | 读数 |");
+        md.AppendLine("|---|---|---|---|");
+        foreach (var s in a.SixSystems)
+            md.AppendLine($"| {s.Name} | {s.Rule} | {s.Signal} | {s.Detail} |");
+        md.AppendLine();
+
+        md.AppendLine("## 历史回测（只做多，规则见下）");
+        md.AppendLine();
+        md.AppendLine("| 指标 | 系统1（20日突破 / 10日退出） | 系统2（55日突破 / 20日退出） |");
+        md.AppendLine("|---|---:|---:|");
+        md.AppendLine($"| 交易次数 / 胜率 | {a.BacktestSystem1.Trades} / {a.BacktestSystem1.WinRate:0.0}% | {a.BacktestSystem2.Trades} / {a.BacktestSystem2.WinRate:0.0}% |");
+        md.AppendLine($"| 平均盈利 R / 平均亏损 R | {a.BacktestSystem1.AvgWinR:0.00} / {a.BacktestSystem1.AvgLossR:0.00} | {a.BacktestSystem2.AvgWinR:0.00} / {a.BacktestSystem2.AvgLossR:0.00} |");
+        md.AppendLine($"| 期望值 R / 盈亏比 | {a.BacktestSystem1.ExpectancyR:0.00} / {a.BacktestSystem1.PayoffRatio:0.00} | {a.BacktestSystem2.ExpectancyR:0.00} / {a.BacktestSystem2.PayoffRatio:0.00} |");
+        md.AppendLine($"| 累计收益 / 年化 CAGR | {a.BacktestSystem1.TotalReturnPct:0.0}% / {a.BacktestSystem1.CagrPct:0.0}% | {a.BacktestSystem2.TotalReturnPct:0.0}% / {a.BacktestSystem2.CagrPct:0.0}% |");
+        md.AppendLine($"| 最大衰落 / MAR 比率 | {a.BacktestSystem1.MaxDrawdownPct:0.0}% / {a.BacktestSystem1.MarRatio:0.00} | {a.BacktestSystem2.MaxDrawdownPct:0.0}% / {a.BacktestSystem2.MarRatio:0.00} |");
+        md.AppendLine();
+        md.AppendLine($"> 回测口径：{a.BacktestSystem1.Assumptions}");
+        md.AppendLine();
+
+        if (a.BacktestSystem2.RecentTrades.Count > 0)
+        {
+            md.AppendLine("### 系统2 最近交易");
+            md.AppendLine();
+            md.AppendLine("| # | 入市日 | 退出日 | 入市价 | 退出价 | N | 单位 | 盈亏% | R | 原因 | 持有天数 |");
+            md.AppendLine("|---:|---|---|---:|---:|---:|---:|---:|---:|---|---:|");
+            foreach (var t in a.BacktestSystem2.RecentTrades)
+                md.AppendLine($"| {t.No} | {t.EntryDate} | {t.ExitDate} | {t.EntryPrice:N2} | {t.ExitPrice:N2} | {t.EntryN:N2} | {t.Units} | {t.PnlPct:+0.00;-0.00;0.00}% | {t.RMultiple:0.00} | {t.ExitReason} | {t.HoldingDays} |");
+            md.AppendLine();
+        }
+
+        foreach (var s in a.SixSystems)
+        {
+            md.AppendLine($"### {s.Name}");
+            md.AppendLine();
+            md.AppendLine($"{s.Rule}");
+            md.AppendLine();
+            md.AppendLine($"- 当前：{s.Signal} — {s.Detail}");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## 本工具对海龟法则的实现口径");
+        md.AppendLine();
+        md.AppendLine("- **N**：真实波动幅度 TR = Max(H−L, H−PDC, PDC−L)，首个 N 取前 20 日 TR 的简单平均，其后按 N =（19 × 前一日 N + 当日 TR）÷ 20 递推（原版法则的 ATR(20)）。");
+        md.AppendLine("- **入市**：收盘前价格超越过去 20 日（系统1）或 55 日（系统2）的最高点即买入；回测用日线最高价触及突破价 + 0.01 元视为成交，跳空时按开盘价。");
+        md.AppendLine("- **系统1 跳过法则**：上一次突破是盈利性突破（以盈利退出）时跳过当前的 20 日突破，改用 55 日突破作为保障性入市点；上次为亏损性突破（止损或亏损退出）则 20 日突破有效。");
+        md.AppendLine("- **加仓**：首单位后每上涨 0.5N 加 1 个单位，最多 4 个单位；加仓后所有单位止损移到最新入市价 − 2N。");
+        md.AppendLine("- **止损**：任何一笔交易风险不超过 2%，即入市价 − 2N（跳空按开盘价）。原文另述“双重损失”备选：止损 0.5N，回到原入市价重新建仓。");
+        md.AppendLine("- **退出**：系统1 跌破过去 10 日最低点、系统2 跌破过去 20 日最低点，所有单位一起退出。");
+        md.AppendLine("- **头寸单位**：每 1N 价格变动 = 账户净值的 1%，所以 1 个单位 = 账户 1% ÷ N 股（A 股按 100 股取整）；上限：单个市场 4 个单位，高度关联市场 6 个，松散关联市场 10 个，单一方向 12 个。");
+        md.AppendLine("- **回测**：按账户净值逐日盯市计算权益曲线与最大衰落；每单位风险为建仓时净值的 1%，不计佣金、印花税与滑点；A 股只能做多，空头突破不交易。");
+        md.AppendLine("- **市场状态**（第二章）：近 60 个交易日涨跌幅绝对值 ≥ 8% 视为有趋势；年化波动率 ≥ 35%（或 N 占股价 ≥ 2.5%）视为高波动，据此区分稳定平静 / 稳定波动 / 平静的趋势 / 波动的趋势。");
+        md.AppendLine();
+        md.AppendLine("## 成功海龟的四个原则（第十四章）");
+        md.AppendLine();
+        md.AppendLine("1. **掌握优势**：找到期望值为正的交易策略；");
+        md.AppendLine("2. **管理风险**：控制风险、守住阵地，否则正期望系统也等不到兑现那天；");
+        md.AppendLine("3. **坚定不移**：唯有坚定不移地执行，才能获得系统的正期望值；");
+        md.AppendLine("4. **简单明了**：长久来看，简单的系统比复杂的系统更有生命力。");
+        md.AppendLine();
+
+        var title = $"海龟分析 · {a.Name} {a.AsOf:MM-dd HH:mm}";
+        return (title, a.Summary, md.ToString());
+    }
+
+    private static string Dash(string value) => string.IsNullOrWhiteSpace(value) ? "未识别" : value;
+
+    private static string Yi(double? value) => value is null ? "—" : (value.Value / 1e8).ToString("0.00", Cn);
+
+    private static string YiRaw(double? value) => value is null ? "—" : (value.Value / 1e8).ToString("0.00", Cn);
+
+    private static string PctChg(double? current, double? prior)
+        => current is null || prior is null || prior == 0 ? "—" : Signed((current.Value / prior.Value - 1) * 100) + "%";
+
+    private static string StatusLabel(string status) => status switch
+    {
+        "exclude" => "排除",
+        "warn" => "警示",
+        "good" => "正面",
+        _ => "信息"
+    };
 
     private static string StockTable(IReadOnlyList<StockQuote> rows, bool includeSignals = false)
     {

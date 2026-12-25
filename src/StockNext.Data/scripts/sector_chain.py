@@ -54,7 +54,8 @@ def enrich_stocks(tk: Any, tiers: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     continue
                 frame = frame.copy()
                 frame["板块"] = sector
-                frame = frame.sort_values("涨跌幅", ascending=False).head(8)
+                # 保留该环节的全部成分股，界面按环节筛选时才能看到完整名单。
+                frame = frame.sort_values("涨跌幅", ascending=False)
                 for _, row in frame.iterrows():
                     quote = quote_from_row(row)
                     stocks[quote["code"]] = quote

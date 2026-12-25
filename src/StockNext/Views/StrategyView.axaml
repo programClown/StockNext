@@ -92,102 +92,339 @@
             </Grid>
         </Border>
 
-        <!--  调色板 | 画布 | 检查器  -->
-        <Grid
+        <!--  调色板 | 画布 | 检查器：三栏都可以拖动分隔条调整宽度  -->
+        <arc:ResizablePanels HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
             Grid.Row="2"
-            ColumnDefinitions="196,*,320"
-            ColumnSpacing="10"
-            Margin="26,0,26,26">
+            Gap="10"
+            Label="策略工作台"
+            Margin="26,0,26,26"
+            Sizes="17,52,31">
 
-            <Border
-                Classes="card"
-                Grid.Column="0"
-                Padding="10">
-                <StackPanel Spacing="6">
-                    <TextBlock
-                        Classes="section"
-                        Margin="4,2,0,4"
-                        Text="添加节点" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="universe"
-                        Content="股票池" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="sector"
-                        Content="行业过滤" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="change"
-                        Content="涨跌幅" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="pe"
-                        Content="市盈率" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="cap"
-                        Content="市值区间" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="turnover"
-                        Content="换手率" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="volume"
-                        Content="量比" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="rsi"
-                        Content="RSI 过滤" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="ma"
-                        Content="均线条件" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="keyword"
-                        Content="关键词" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="sort"
-                        Content="排序" />
-                    <arc:Button
-                        Classes="palette"
-                        Command="{Binding AddNodeCommand}"
-                        CommandParameter="report"
-                        Content="输出报告" />
-                    <TextBlock
-                        Classes="hint"
-                        Margin="4,8,4,0"
-                        Text="新节点会自动接在当前选中节点之后。"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+            <arc:ResizablePanel
+                DefaultSize="17"
+                Id="palette"
+                IsCollapsible="True"
+                Label="添加节点"
+                MinSize="150">
+                <Border Classes="card" Padding="10">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock
+                            Classes="section"
+                            Margin="4,2,0,6"
+                            Text="添加节点" />
+                        <arc:ScrollArea
+                            Grid.Row="1"
+                            HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="6">
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="universe"
+                                    Content="股票池" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="sector"
+                                    Content="行业过滤" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="change"
+                                    Content="涨跌幅" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="pe"
+                                    Content="市盈率" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="cap"
+                                    Content="市值区间" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="turnover"
+                                    Content="换手率" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="volume"
+                                    Content="量比" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="rsi"
+                                    Content="RSI 过滤" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="ma"
+                                    Content="均线条件" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="keyword"
+                                    Content="关键词" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="sort"
+                                    Content="排序" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="report"
+                                    Content="输出报告" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Margin="4,8,4,0"
+                                    Text="新节点会自动接在当前选中节点之后。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </arc:ScrollArea>
+                    </Grid>
+                </Border>
+            </arc:ResizablePanel>
 
-            <Grid
-                Grid.Column="1"
-                RowDefinitions="*,Auto">
+            <arc:ResizablePanel
+                DefaultSize="52"
+                Id="workspace"
+                Label="画布与运行结果"
+                MinSize="320">
+                <!--  画布与运行结果上下可调  -->
+                <arc:ResizablePanels HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Gap="10"
+                    Label="画布与运行结果"
+                    Orientation="Vertical"
+                    Sizes="66,34">
+                    <arc:ResizablePanel
+                        DefaultSize="66"
+                        Id="canvas"
+                        Label="节点画布"
+                        MinSize="180">
+                        <Border
+                            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                            BorderBrush="{arc:ArcDesignTokenResource Border}"
+                            BorderThickness="1"
+                            ClipToBounds="True"
+                            CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}">
+                            <Panel>
+                                <arc:WorkflowCanvas
+                                    x:Name="Canvas"
+                                    AutoFit="Fit"
+                                    IsEditable="True"
+                                    ShowGrid="True"
+                                    SnapToGrid="True"
+                                    WheelMode="ModifierZoom" />
+                                <arc:WorkflowZoomControls
+                                    HorizontalAlignment="Right"
+                                    Margin="0,0,14,14"
+                                    Target="{Binding #Canvas}"
+                                    VerticalAlignment="Bottom" />
+                                <arc:Button
+                                    HorizontalAlignment="Right"
+                                    Margin="0,12,12,0"
+                                    Click="OnFullScreenClick"
+                                    Content="全屏"
+                                    Size="Small"
+                                    Variant="Secondary"
+                                    VerticalAlignment="Top" />
+                                <Border
+                                    Background="{arc:ArcDesignTokenResource Surface}"
+                                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
+                                    HorizontalAlignment="Left"
+                                    IsVisible="{Binding HasSelectedNode}"
+                                    Margin="14,14,0,0"
+                                    Padding="10,4"
+                                    VerticalAlignment="Top">
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="Delete 删除选中节点 · Ctrl+Z 撤销 · Shift+拖拽框选" />
+                                </Border>
+                            </Panel>
+                        </Border>
+                    </arc:ResizablePanel>
+
+                    <arc:ResizablePanel
+                        DefaultSize="34"
+                        Id="results"
+                        IsCollapsible="True"
+                        Label="运行结果"
+                        MinSize="100">
+                        <Border Classes="card">
+                            <Grid RowDefinitions="Auto,*">
+                                <Grid
+                                    ColumnDefinitions="*,Auto"
+                                    Margin="14,10,14,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="运行结果" />
+                                        <TextBlock Classes="hint" Text="{Binding RunCaption}" />
+                                        <TextBlock Classes="hint" Text="{Binding SourceText}" />
+                                    </StackPanel>
+                                    <arc:Button
+                                        Grid.Column="1"
+                                        Command="{Binding GenerateReportCommand}"
+                                        Content="再生成报告"
+                                        IsEnabled="{Binding HasResult}"
+                                        Size="Small"
+                                        Variant="Ghost" />
+                                </Grid>
+                                <arc:DataGrid
+                                    Grid.Row="1"
+                                    Density="Compact"
+                                    IsRowCheckEnabled="False"
+                                    ItemsSource="{Binding GridRows}"
+                                    Label="策略运行结果"
+                                    MaxViewportHeight="Infinity"
+                                    ShowRowNumbers="False"
+                                    ShowSelectionStats="False"
+                                    ShowToolbar="False"
+                                    ShowTotals="False">
+                                    <arc:DataGridColumn Header="代码" Key="code" Width="100" />
+                                    <arc:DataGridColumn Header="名称" Key="name" Width="130" />
+                                    <arc:DataGridColumn Decimals="2" Header="涨跌幅%" Key="change" Type="Number" Width="104">
+                                        <arc:DataGridColumn.FormatRules>
+                                            <arc:DataGridFormatRule
+                                                Bold="True"
+                                                Condition="GreaterThan"
+                                                Tone="Danger"
+                                                Value="0" />
+                                            <arc:DataGridFormatRule
+                                                Bold="True"
+                                                Condition="LessThan"
+                                                Tone="Success"
+                                                Value="0" />
+                                        </arc:DataGridColumn.FormatRules>
+                                    </arc:DataGridColumn>
+                                    <arc:DataGridColumn Decimals="1" Header="PE" Key="pe" Type="Number" Width="86" />
+                                    <arc:DataGridColumn Header="信号" Key="signals" Width="240" />
+                                </arc:DataGrid>
+                            </Grid>
+                        </Border>
+                    </arc:ResizablePanel>
+                </arc:ResizablePanels>
+            </arc:ResizablePanel>
+
+            <!--  检查器  -->
+            <arc:ResizablePanel
+                DefaultSize="31"
+                Id="inspector"
+                IsCollapsible="True"
+                Label="节点设置"
+                MinSize="250">
+                <Border Classes="card" Padding="14">
+                    <arc:ScrollArea HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Classes="section"
+                                Text="节点设置" />
+                            <TextBlock
+                                Classes="hint"
+                                IsVisible="{Binding !HasSelectedNode}"
+                                Text="在画布上点选一个节点后，这里可以改标题、类型与过滤参数。"
+                                TextWrapping="Wrap" />
+                            <StackPanel IsVisible="{Binding HasSelectedNode}" Spacing="12">
+                                <arc:Input
+                                    Label="标题"
+                                    Text="{Binding SelectedNode.Title, Mode=TwoWay}" />
+                                <arc:Input
+                                    Label="说明"
+                                    Text="{Binding SelectedNode.Description, Mode=TwoWay}" />
+                                <arc:Select
+                                    ItemsSource="{Binding KindOptions}"
+                                    Label="节点类型"
+                                    SelectedValue="{Binding SelectedStepKind, Mode=TwoWay}" />
+                                <arc:Input
+                                    IsVisible="{Binding ShowParamA}"
+                                    Label="{Binding ParamALabel}"
+                                    Text="{Binding ParamA, Mode=TwoWay}" />
+                                <arc:Input
+                                    IsVisible="{Binding ShowParamB}"
+                                    Label="{Binding ParamBLabel}"
+                                    Text="{Binding ParamB, Mode=TwoWay}" />
+                                <arc:Button
+                                    Command="{Binding DeleteSelectedCommand}"
+                                    Content="删除这个节点"
+                                    HorizontalAlignment="Stretch"
+                                    Variant="Secondary" />
+                            </StackPanel>
+
+                            <Separator Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
+                            <TextBlock
+                                Classes="section"
+                                Text="运行状态" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding StatusText}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="提示：运行会在每个节点停留约 0.2 秒回放状态，完成后自动生成 Markdown 报告。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </arc:ScrollArea>
+                </Border>
+            </arc:ResizablePanel>
+        </arc:ResizablePanels>
+
+        <!--  节点图全屏查看  -->
+        <arc:Drawer
+            x:Name="CanvasDrawer"
+            BodyPadding="0"
+            Closed="OnCanvasDrawerClosed"
+            IsFullScreen="True"
+            IsScrollable="False"
+            Opened="OnCanvasDrawerOpened"
+            Side="Right"
+            ShowGrabber="False"
+            ShowHeader="False">
+            <Grid RowDefinitions="Auto,*" Background="{arc:ArcDesignTokenResource Background}">
                 <Border
                     Background="{arc:ArcDesignTokenResource SurfaceMuted}"
                     BorderBrush="{arc:ArcDesignTokenResource Border}"
-                    BorderThickness="1"
-                    ClipToBounds="True"
-                    CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}">
+                    BorderThickness="0,0,0,1"
+                    Padding="18,10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="16"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="{Binding StrategyName}"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="· 策略节点图"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding StatusText}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                        <arc:Button
+                            Grid.Column="1"
+                            Click="OnExitFullScreenClick"
+                            Content="退出全屏"
+                            Size="Small"
+                            Variant="Secondary" />
+                    </Grid>
+                </Border>
+
+                <Border
+                    Grid.Row="1"
+                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                    ClipToBounds="True">
                     <Panel>
                         <arc:WorkflowCanvas
-                            x:Name="Canvas"
+                            x:Name="FullCanvas"
                             AutoFit="Fit"
                             IsEditable="True"
                             ShowGrid="True"
@@ -195,8 +432,8 @@
                             WheelMode="ModifierZoom" />
                         <arc:WorkflowZoomControls
                             HorizontalAlignment="Right"
-                            Margin="0,0,14,14"
-                            Target="{Binding #Canvas}"
+                            Margin="0,0,18,18"
+                            Target="{Binding #FullCanvas}"
                             VerticalAlignment="Bottom" />
                         <Border
                             Background="{arc:ArcDesignTokenResource Surface}"
@@ -205,120 +442,16 @@
                             CornerRadius="{arc:ArcDesignTokenResource RadiusPill}"
                             HorizontalAlignment="Left"
                             IsVisible="{Binding HasSelectedNode}"
-                            Margin="14,14,0,0"
+                            Margin="18,18,0,0"
                             Padding="10,4"
                             VerticalAlignment="Top">
                             <TextBlock
                                 Classes="hint"
-                                Text="Delete 删除选中节点 · Ctrl+Z 撤销 · Shift+拖拽框选" />
+                                Text="Delete 删除选中节点 · Ctrl+Z 撤销 · Shift+拖拽框选 · Esc 退出全屏" />
                         </Border>
                     </Panel>
                 </Border>
-
-                <Border
-                    Classes="card"
-                    Grid.Row="1"
-                    Height="200"
-                    Margin="0,10,0,0">
-                    <Grid RowDefinitions="Auto,*">
-                        <Grid
-                            ColumnDefinitions="*,Auto"
-                            Margin="14,10,14,4">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock
-                                    FontSize="13"
-                                    FontWeight="Bold"
-                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
-                                    Text="运行结果" />
-                                <TextBlock Classes="hint" Text="{Binding RunCaption}" />
-                                <TextBlock Classes="hint" Text="{Binding SourceText}" />
-                            </StackPanel>
-                            <arc:Button
-                                Grid.Column="1"
-                                Command="{Binding GenerateReportCommand}"
-                                Content="再生成报告"
-                                IsEnabled="{Binding HasResult}"
-                                Size="Small"
-                                Variant="Ghost" />
-                        </Grid>
-                        <arc:DataGrid
-                            Grid.Row="1"
-                            Density="Compact"
-                            ItemsSource="{Binding GridRows}"
-                            IsRowCheckEnabled="False"
-                            Label="策略运行结果"
-                            MaxViewportHeight="140"
-                            ShowRowNumbers="False"
-                            ShowSelectionStats="False"
-                            ShowTotals="False"
-                            ShowToolbar="False">
-                            <arc:DataGridColumn Header="代码" Key="code" Width="100" />
-                            <arc:DataGridColumn Header="名称" Key="name" Width="130" />
-                            <arc:DataGridColumn Decimals="2" Header="涨跌幅%" Key="change" Type="Number" Width="104" />
-                            <arc:DataGridColumn Decimals="1" Header="PE" Key="pe" Type="Number" Width="86" />
-                            <arc:DataGridColumn Header="信号" Key="signals" Width="240" />
-                        </arc:DataGrid>
-                    </Grid>
-                </Border>
             </Grid>
-
-            <!--  检查器  -->
-            <Border
-                Classes="card"
-                Grid.Column="2"
-                Padding="14">
-                <arc:ScrollArea HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Spacing="12">
-                        <TextBlock
-                            Classes="section"
-                            Text="节点设置" />
-                        <TextBlock
-                            Classes="hint"
-                            IsVisible="{Binding !HasSelectedNode}"
-                            Text="在画布上点选一个节点后，这里可以改标题、类型与过滤参数。"
-                            TextWrapping="Wrap" />
-                        <StackPanel IsVisible="{Binding HasSelectedNode}" Spacing="12">
-                            <arc:Input
-                                Label="标题"
-                                Text="{Binding SelectedNode.Title, Mode=TwoWay}" />
-                            <arc:Input
-                                Label="说明"
-                                Text="{Binding SelectedNode.Description, Mode=TwoWay}" />
-                            <arc:Select
-                                ItemsSource="{Binding KindOptions}"
-                                Label="节点类型"
-                                SelectedValue="{Binding SelectedStepKind, Mode=TwoWay}" />
-                            <arc:Input
-                                IsVisible="{Binding ShowParamA}"
-                                Label="{Binding ParamALabel}"
-                                Text="{Binding ParamA, Mode=TwoWay}" />
-                            <arc:Input
-                                IsVisible="{Binding ShowParamB}"
-                                Label="{Binding ParamBLabel}"
-                                Text="{Binding ParamB, Mode=TwoWay}" />
-                            <arc:Button
-                                Command="{Binding DeleteSelectedCommand}"
-                                Content="删除这个节点"
-                                HorizontalAlignment="Stretch"
-                                Variant="Secondary" />
-                        </StackPanel>
-
-                        <Separator Background="{arc:ArcDesignTokenResource BorderSubtle}" />
-
-                        <TextBlock
-                            Classes="section"
-                            Text="运行状态" />
-                        <TextBlock
-                            Classes="hint"
-                            Text="{Binding StatusText}"
-                            TextWrapping="Wrap" />
-                        <TextBlock
-                            Classes="hint"
-                            Text="提示：运行会在每个节点停留约 0.2 秒回放状态，完成后自动生成 Markdown 报告。"
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </arc:ScrollArea>
-            </Border>
-        </Grid>
+        </arc:Drawer>
     </Grid>
 </UserControl>

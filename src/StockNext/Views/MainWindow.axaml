@@ -1,11 +1,11 @@
 <arc:ArcWindow
     Background="{arc:ArcDesignTokenResource Background}"
-    Height="760"
+    Height="680"
     Icon="avares://StockNext/Assets/stocknext.png"
-    MinHeight="640"
-    MinWidth="1000"
+    MinHeight="600"
+    MinWidth="1040"
     Title="StockNext · 策略选股助手"
-    Width="1080"
+    Width="1180"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="820"
     d:DesignWidth="1400"
@@ -16,6 +16,7 @@
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theming="clr-namespace:StockNext.Theming"
     xmlns:views="clr-namespace:StockNext.Views"
     xmlns:vm="clr-namespace:StockNext.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -133,6 +134,18 @@
                     Label="板块图谱" />
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
+                    CommandParameter="filing"
+                    Icon="{x:Static arc:ArcIcons.BookOpen}"
+                    Key="filing"
+                    Label="财报研读" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="turtle"
+                    Icon="{x:Static arc:ArcIcons.TrendingUp}"
+                    Key="turtle"
+                    Label="海龟法则" />
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
                     CommandParameter="reports"
                     Icon="{x:Static arc:ArcIcons.FileText}"
                     Key="reports"
@@ -143,9 +156,18 @@
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="scripts"
-                    Icon="{x:Static arc:ArcIcons.Terminal}"
                     Key="scripts"
-                    Label="Python 脚本" />
+                    Label="Python 脚本">
+                    <arc:SidebarItem.Icon>
+                        <!--  Python 双蛇标志，按 24×24 几何等比缩放到 16px  -->
+                        <Path
+                            Data="{x:Static theming:BrandIcons.Python}"
+                            Fill="{arc:ArcDesignTokenResource Accent}"
+                            Height="16"
+                            Stretch="Uniform"
+                            Width="16" />
+                    </arc:SidebarItem.Icon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="settings"
@@ -197,6 +219,12 @@
             <views:AiView
                 DataContext="{Binding Ai}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAiPage}" />
+            <views:FilingView
+                DataContext="{Binding Filing}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsFilingPage}" />
+            <views:TurtleView
+                DataContext="{Binding Turtle}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsTurtlePage}" />
             <views:ReportsView
                 DataContext="{Binding ReportsPage}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsReportsPage}" />

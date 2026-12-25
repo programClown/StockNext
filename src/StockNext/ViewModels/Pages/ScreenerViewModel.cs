@@ -206,7 +206,12 @@ public partial class ScreenerViewModel : ObservableObject
         }
 
         ResultCaption = $"命中 {result.Matched} 只 / 扫描 {result.Scanned} 只";
-        SourceText = result.Source == "demo" ? "内置演示数据" : "Python 实时行情";
+        SourceText = result.Source switch
+        {
+            "demo" => "内置演示数据",
+            "tushare" => "Tushare Pro 实时选股",
+            _ => "Python 实时选股"
+        };
         ConditionsText = string.Join("；", result.Conditions);
         HasResult = true;
         if (!string.IsNullOrWhiteSpace(result.Note))

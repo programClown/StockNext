@@ -211,7 +211,21 @@
                         Header="涨跌%"
                         Key="change"
                         Type="Number"
-                        Width="104" />
+                        Width="104">
+                        <!--  A 股习惯：上涨红色（Danger）、下跌绿色（Success）  -->
+                        <arc:DataGridColumn.FormatRules>
+                            <arc:DataGridFormatRule
+                                Bold="True"
+                                Condition="GreaterThan"
+                                Tone="Danger"
+                                Value="0" />
+                            <arc:DataGridFormatRule
+                                Bold="True"
+                                Condition="LessThan"
+                                Tone="Success"
+                                Value="0" />
+                        </arc:DataGridColumn.FormatRules>
+                    </arc:DataGridColumn>
                     <arc:DataGridColumn
                         Decimals="2"
                         Header="换手"

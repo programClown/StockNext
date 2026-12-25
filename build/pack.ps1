@@ -25,8 +25,8 @@ param(
 
     [switch]$SkipZip,
 
-    # 用于打包的 Python 虚拟环境根目录（默认取应用数据目录里的那个）
-    [string]$PythonSource = (Join-Path $env:APPDATA 'StockNext\python'),
+    # 用于打包的 Python 虚拟环境根目录（默认优先 仓库根\data\python，其次 %AppData%\StockNext\python）
+    [string]$PythonSource = '',
 
     # 不把 Python 运行时打进发布目录
     [switch]$NoPythonEmbed
@@ -37,6 +37,11 @@ Set-StrictMode -Version Latest
 
 $root = Split-Path -Parent $PSScriptRoot
 $started = Get-Date
+if ([string]::IsNullOrWhiteSpace($PythonSource)) {
+    $candidates = @((Join-Path $root 'data\python'), (Join-Path $env:APPDATA 'StockNext\python'))
+    $PythonSource = ($candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'Lib\site-packages') } | Select-Object -First 1)
+    if ([string]::IsNullOrWhiteSpace($PythonSource)) { $PythonSource = $candidates[-1] }
+}
 
 function Step($text) {
     Write-Host ""
@@ -276,9 +281,9 @@ if ($Portable) {
     $lines = @(
         'StockNext 便携版',
         '',
-        '数据（config.json / stocknext.db / python / scripts / reports）全部保存在本目录的 data\ 下，不写 %AppData%。',
+        '数据（config.json / stocknext.db / scripts / reports / filings）默认就保存在本目录的 data\ 下（便携版同样如此）。',
         '把这个文件夹整体拷到别处（或 U 盘）就能继续用，策略与报告跟着走。',
-        '删掉本文件即回到常规模式，数据改回 %AppData%\StockNext。'
+        '删掉本文件后，发布版仍使用本目录 data\；仅在程序目录不可写时才回退 %AppData%\StockNext。'
     )
     [IO.File]::WriteAllText($marker, ($lines -join "`r`n"), (New-Object Text.UTF8Encoding $false))
     New-Item -ItemType Directory -Path (Join-Path $publishDir 'data') -Force | Out-Null

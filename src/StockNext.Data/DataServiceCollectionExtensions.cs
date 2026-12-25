@@ -9,6 +9,8 @@ public static class DataServiceCollectionExtensions
     {
         services.AddSingleton<IStockDataService, StockDataService>();
         services.AddSingleton<IAiStrategyService, AiStrategyService>();
+        services.AddSingleton<IFilingService, FilingService>();
+        services.AddSingleton<ICninfoClient, CninfoClient>();
         return services;
     }
 }

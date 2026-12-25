@@ -35,6 +35,18 @@ public sealed class ReportService
         return await SaveAsync(title, summary, "sector", markdown, ct).ConfigureAwait(false);
     }
 
+    public async Task<ReportRecord> SaveFilingAsync(FilingAnalysis analysis, CancellationToken ct = default)
+    {
+        var (title, summary, markdown) = ReportBuilder.FilingReport(analysis);
+        return await SaveAsync(title, summary, "filing", markdown, ct).ConfigureAwait(false);
+    }
+
+    public async Task<ReportRecord> SaveTurtleAsync(TurtleAnalysis analysis, CancellationToken ct = default)
+    {
+        var (title, summary, markdown) = ReportBuilder.TurtleReport(analysis);
+        return await SaveAsync(title, summary, "turtle", markdown, ct).ConfigureAwait(false);
+    }
+
     public async Task<ReportRecord> SaveAsync(string title, string summary, string kind, string markdown,
         CancellationToken ct = default)
     {
@@ -65,7 +77,63 @@ public sealed class ReportService
 
     public Task<ReportRecord?> GetAsync(string id, CancellationToken ct = default) => _database.GetReportAsync(id, ct);
 
-    public Task DeleteAsync(string id, CancellationToken ct = default) => _database.DeleteReportAsync(id, ct);
+    /// <summary>删除一条报告：数据库记录 + 数据目录 reports 下对应的导出文件，并通知报告页刷新。</summary>
+    public async Task DeleteAsync(string id, CancellationToken ct = default)
+    {
+        var record = await _database.GetReportAsync(id, ct).ConfigureAwait(false);
+        await _database.DeleteReportAsync(id, ct).ConfigureAwait(false);
+        if (record is not null)
+            DeleteExportedFile(record);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>清空全部报告：数据库全部记录 + reports 目录下所有导出的 Markdown 文件（含无主残留）。</summary>
+    public async Task<int> DeleteAllAsync(CancellationToken ct = default)
+    {
+        var records = await _database.ListReportsAsync(ct).ConfigureAwait(false);
+        var removed = await _database.DeleteAllReportsAsync(ct).ConfigureAwait(false);
+        foreach (var record in records)
+            DeleteExportedFile(record);
+
+        // 清理 reports 目录里所有 .md，避免手工删库或旧版本留下孤儿文件。
+        try
+        {
+            StoragePaths.Ensure();
+            foreach (var path in Directory.EnumerateFiles(StoragePaths.Reports, "*.md"))
+            {
+                try
+                {
+                    File.Delete(path);
+                }
+                catch (Exception)
+                {
+                    // 单个文件被占用时跳过。
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 目录不可用时忽略，数据库记录已清空。
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return removed;
+    }
+
+    private static void DeleteExportedFile(ReportRecord record)
+    {
+        try
+        {
+            var name = Sanitize(record.Title) + "-" + record.CreatedAt.ToString("yyyyMMdd-HHmmss") + ".md";
+            var path = Path.Combine(StoragePaths.Reports, name);
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // 文件被占用或已手工删除时忽略；数据库记录已删。
+        }
+    }
 
     private static string Sanitize(string text)
     {

@@ -92,6 +92,37 @@
                     Placeholder="30"
                     Text="{Binding RefreshSeconds, Mode=TwoWay}"
                     Width="260" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <arc:Input
+                        Grid.Column="0"
+                        Description="保存在本地 data\tushare.json 与 config.json，并以环境变量传给 Python 脚本；配置后行情、选股、海龟日线优先走 Tushare Pro，比 akshare 更稳定。"
+                        Label="Tushare Token"
+                        Placeholder="在 tushare.pro 个人主页复制的 token"
+                        Text="{Binding TushareToken, Mode=TwoWay}" />
+                    <arc:Badge
+                        Grid.Column="1"
+                        Content="{Binding TushareBadgeText}"
+                        Margin="0,22,0,0"
+                        Size="Small"
+                        Tone="{Binding TushareBadgeTone}"
+                        VerticalAlignment="Top" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <arc:Button
+                        Command="{Binding TestTushareCommand}"
+                        Content="测试 Tushare 连接与积分"
+                        IsLoading="{Binding IsTestingTushare}"
+                        Size="Small"
+                        Variant="Secondary" />
+                    <TextBlock
+                        Classes="hint"
+                        MaxWidth="520"
+                        HorizontalAlignment="Left"
+                        Text="{Binding TushareStatusText}"
+                        TextWrapping="Wrap"
+                        VerticalAlignment="Center" />
+                </StackPanel>
             </StackPanel>
         </arc:SettingsSection>
 
@@ -140,37 +171,75 @@
 
         <!--  目录  -->
         <arc:SettingsSection
-            Description="配置、数据库、脚本、报告都在数据目录下；放 portable.txt 到 exe 旁可改成便携模式。"
+            Description="配置、数据库、Tushare Token、脚本、报告、财报原件、缓存与日志全部本地化在数据目录：发布版为 exe 同目录的 data\，开发模式为仓库根目录的 data\；exe 旁放 portable.txt 也使用 exe\data。"
             Header="文件与目录"
             Icon="{x:Static arc:ArcIcons.FolderOpen}">
-            <StackPanel
-                Orientation="Horizontal"
-                Spacing="8"
-                VerticalAlignment="Top">
-                <arc:Button
-                    Command="{Binding OpenDataFolderCommand}"
-                    Content="数据目录"
-                    HorizontalContentAlignment="Center"
-                    Size="Small"
-                    Variant="Secondary"
-                    VerticalAlignment="Center"
-                    Width="112" />
-                <arc:Button
-                    Command="{Binding OpenScriptsFolderCommand}"
-                    Content="脚本目录"
-                    HorizontalContentAlignment="Center"
-                    Size="Small"
-                    Variant="Secondary"
-                    VerticalAlignment="Center"
-                    Width="112" />
-                <arc:Button
-                    Command="{Binding OpenReportsFolderCommand}"
-                    Content="报告目录"
-                    HorizontalContentAlignment="Center"
-                    Size="Small"
-                    Variant="Secondary"
-                    VerticalAlignment="Center"
-                    Width="112" />
+            <StackPanel Spacing="10">
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Top">
+                    <arc:Button
+                        Command="{Binding OpenDataFolderCommand}"
+                        Content="数据目录"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Secondary"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                    <arc:Button
+                        Command="{Binding OpenScriptsFolderCommand}"
+                        Content="脚本目录"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Secondary"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                    <arc:Button
+                        Command="{Binding OpenReportsFolderCommand}"
+                        Content="报告目录"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Secondary"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                    <arc:Button
+                        Command="{Binding OpenLogsFolderCommand}"
+                        Content="日志目录"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Secondary"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                    <arc:Button
+                        Command="{Binding ClearCacheCommand}"
+                        Content="清理缓存"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Ghost"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                    <arc:Button
+                        Command="{Binding RefreshDataInfoCommand}"
+                        Content="刷新统计"
+                        HorizontalContentAlignment="Center"
+                        Size="Small"
+                        Variant="Ghost"
+                        VerticalAlignment="Center"
+                        Width="104" />
+                </StackPanel>
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding DataRootText, StringFormat='当前数据目录：{0}'}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding DataSummaryText}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Classes="hint"
+                    Text="目录说明：stocknext.db 数据库 · config.json 设置 · tushare.json Token 记录 · reports 导出的 Markdown · filings 财报原件 · scripts Python 脚本 · cache 行情缓存 · logs 运行日志 · python 虚拟环境。"
+                    TextWrapping="Wrap" />
             </StackPanel>
         </arc:SettingsSection>
     </arc:SettingsPage>

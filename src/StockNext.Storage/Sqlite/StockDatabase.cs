@@ -72,6 +72,40 @@ public sealed class StockDatabase
             CREATE INDEX IF NOT EXISTS ix_reports_created ON reports(created_at DESC);
             CREATE INDEX IF NOT EXISTS ix_runs_created ON runs(created_at DESC);
             CREATE INDEX IF NOT EXISTS ix_ideas_created ON ai_ideas(created_at DESC);
+            CREATE TABLE IF NOT EXISTS filings (
+                id            TEXT PRIMARY KEY,
+                stock_code    TEXT NOT NULL DEFAULT '',
+                stock_name    TEXT NOT NULL DEFAULT '',
+                company_name  TEXT NOT NULL DEFAULT '',
+                title         TEXT NOT NULL DEFAULT '',
+                report_type   TEXT NOT NULL DEFAULT '',
+                period        TEXT NOT NULL DEFAULT '',
+                source        TEXT NOT NULL DEFAULT 'local',
+                source_url    TEXT NOT NULL DEFAULT '',
+                local_path    TEXT NOT NULL DEFAULT '',
+                file_hash     TEXT NOT NULL DEFAULT '',
+                page_count    INTEGER NOT NULL DEFAULT 0,
+                verdict       TEXT NOT NULL DEFAULT '',
+                score         INTEGER NOT NULL DEFAULT 100,
+                summary       TEXT NOT NULL DEFAULT '',
+                analysis_json TEXT NOT NULL DEFAULT '{}',
+                created_at    TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS turtle_analyses (
+                id            TEXT PRIMARY KEY,
+                code          TEXT NOT NULL DEFAULT '',
+                name          TEXT NOT NULL DEFAULT '',
+                source        TEXT NOT NULL DEFAULT 'demo',
+                as_of         TEXT NOT NULL DEFAULT '',
+                close         REAL NOT NULL DEFAULT 0,
+                n_value       REAL NOT NULL DEFAULT 0,
+                verdict       TEXT NOT NULL DEFAULT '',
+                summary       TEXT NOT NULL DEFAULT '',
+                analysis_json TEXT NOT NULL DEFAULT '{}',
+                created_at    TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_filings_created ON filings(created_at DESC);
+            CREATE INDEX IF NOT EXISTS ix_turtle_created ON turtle_analyses(created_at DESC);
             """;
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -230,6 +264,14 @@ public sealed class StockDatabase
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    public async Task<int> DeleteAllReportsAsync(CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM reports";
+        return await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
     // ---------------- 运行记录 ----------------
 
     public async Task AddRunAsync(RunRecord record, CancellationToken ct = default)
@@ -330,6 +372,176 @@ public sealed class StockDatabase
         command.Parameters.AddWithValue("$id", id);
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
+
+    // ---------------- 财报研读（按《手把手教你读财报》提取） ----------------
+
+    public async Task<List<FilingRecord>> ListFilingsAsync(CancellationToken ct = default)
+    {
+        var result = new List<FilingRecord>();
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        // 列表不带整份 analysis_json，打开某一份时再读取。
+        command.CommandText = """
+            SELECT id, stock_code, stock_name, company_name, title, report_type, period, source, source_url,
+                   local_path, file_hash, page_count, verdict, score, summary, '{}', created_at
+            FROM filings ORDER BY created_at DESC LIMIT 200
+            """;
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            result.Add(ReadFiling(reader));
+        return result;
+    }
+
+    public async Task<FilingRecord?> GetFilingAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, stock_code, stock_name, company_name, title, report_type, period, source, source_url,
+                   local_path, file_hash, page_count, verdict, score, summary, analysis_json, created_at
+            FROM filings WHERE id = $id
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadFiling(reader) : null;
+    }
+
+    public async Task AddFilingAsync(FilingRecord record, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO filings (id, stock_code, stock_name, company_name, title, report_type, period, source,
+                source_url, local_path, file_hash, page_count, verdict, score, summary, analysis_json, created_at)
+            VALUES ($id, $code, $name, $company, $title, $type, $period, $source, $url, $path, $hash, $pages,
+                $verdict, $score, $summary, $json, $created)
+            """;
+        command.Parameters.AddWithValue("$id", record.Id);
+        command.Parameters.AddWithValue("$code", record.StockCode);
+        command.Parameters.AddWithValue("$name", record.StockName);
+        command.Parameters.AddWithValue("$company", record.CompanyName);
+        command.Parameters.AddWithValue("$title", record.Title);
+        command.Parameters.AddWithValue("$type", record.ReportType);
+        command.Parameters.AddWithValue("$period", record.Period);
+        command.Parameters.AddWithValue("$source", record.Source);
+        command.Parameters.AddWithValue("$url", record.SourceUrl);
+        command.Parameters.AddWithValue("$path", record.LocalPath);
+        command.Parameters.AddWithValue("$hash", record.FileHash);
+        command.Parameters.AddWithValue("$pages", record.PageCount);
+        command.Parameters.AddWithValue("$verdict", record.Verdict);
+        command.Parameters.AddWithValue("$score", record.Score);
+        command.Parameters.AddWithValue("$summary", record.Summary);
+        command.Parameters.AddWithValue("$json", record.AnalysisJson);
+        command.Parameters.AddWithValue("$created", ToText(record.CreatedAt));
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task DeleteFilingAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM filings WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private static FilingRecord ReadFiling(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetString(0),
+        StockCode = reader.GetString(1),
+        StockName = reader.GetString(2),
+        CompanyName = reader.GetString(3),
+        Title = reader.GetString(4),
+        ReportType = reader.GetString(5),
+        Period = reader.GetString(6),
+        Source = reader.GetString(7),
+        SourceUrl = reader.GetString(8),
+        LocalPath = reader.GetString(9),
+        FileHash = reader.GetString(10),
+        PageCount = reader.GetInt32(11),
+        Verdict = reader.GetString(12),
+        Score = reader.GetInt32(13),
+        Summary = reader.GetString(14),
+        AnalysisJson = reader.GetString(15),
+        CreatedAt = ParseDate(reader.GetString(16))
+    };
+
+    // ---------------- 海龟交易法则分析 ----------------
+
+    public async Task<List<TurtleRecord>> ListTurtleAnalysesAsync(CancellationToken ct = default)
+    {
+        var result = new List<TurtleRecord>();
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, code, name, source, as_of, close, n_value, verdict, summary, '{}', created_at
+            FROM turtle_analyses ORDER BY created_at DESC LIMIT 200
+            """;
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            result.Add(ReadTurtle(reader));
+        return result;
+    }
+
+    public async Task<TurtleRecord?> GetTurtleAnalysisAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, code, name, source, as_of, close, n_value, verdict, summary, analysis_json, created_at
+            FROM turtle_analyses WHERE id = $id
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadTurtle(reader) : null;
+    }
+
+    public async Task AddTurtleAnalysisAsync(TurtleRecord record, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO turtle_analyses (id, code, name, source, as_of, close, n_value, verdict, summary,
+                analysis_json, created_at)
+            VALUES ($id, $code, $name, $source, $asof, $close, $n, $verdict, $summary, $json, $created)
+            """;
+        command.Parameters.AddWithValue("$id", record.Id);
+        command.Parameters.AddWithValue("$code", record.Code);
+        command.Parameters.AddWithValue("$name", record.Name);
+        command.Parameters.AddWithValue("$source", record.Source);
+        command.Parameters.AddWithValue("$asof", record.AsOf);
+        command.Parameters.AddWithValue("$close", record.Close);
+        command.Parameters.AddWithValue("$n", record.NValue);
+        command.Parameters.AddWithValue("$verdict", record.Verdict);
+        command.Parameters.AddWithValue("$summary", record.Summary);
+        command.Parameters.AddWithValue("$json", record.AnalysisJson);
+        command.Parameters.AddWithValue("$created", ToText(record.CreatedAt));
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task DeleteTurtleAnalysisAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM turtle_analyses WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private static TurtleRecord ReadTurtle(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetString(0),
+        Code = reader.GetString(1),
+        Name = reader.GetString(2),
+        Source = reader.GetString(3),
+        AsOf = reader.GetString(4),
+        Close = reader.GetDouble(5),
+        NValue = reader.GetDouble(6),
+        Verdict = reader.GetString(7),
+        Summary = reader.GetString(8),
+        AnalysisJson = reader.GetString(9),
+        CreatedAt = ParseDate(reader.GetString(10))
+    };
 
     // ---------------- 自选股 ----------------
 

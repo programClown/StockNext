@@ -292,81 +292,139 @@ public static class DemoData
 
     private static List<StockQuote> BuildStocks()
     {
-        var random = new Random(20261207);
         var list = new List<StockQuote>(Seeds.Length);
         foreach (var (code, name, sector) in Seeds)
+            list.Add(BuildQuote(code, name, sector));
+        return list;
+    }
+
+    private static StockQuote BuildQuote(string code, string name, string sector)
+    {
+        var seed = code.Aggregate(17, (acc, ch) => acc * 31 + ch);
+        var local = new Random(seed);
+        var price = Math.Round(4 + local.NextDouble() * local.NextDouble() * 240, 2);
+        var change = Math.Round((local.NextDouble() - 0.46) * 9.6, 2);
+        var ma20 = Math.Round(price * (0.9 + local.NextDouble() * 0.22), 2);
+        var ma5 = Math.Round(price * (0.965 + local.NextDouble() * 0.06), 2);
+        var rsi = Math.Round(24 + local.NextDouble() * 62, 1);
+        var turnover = Math.Round(0.3 + local.NextDouble() * local.NextDouble() * 16, 2);
+        var cap = Math.Round(60 + local.NextDouble() * local.NextDouble() * 22000, 1);
+        var pe = Math.Round(6 + local.NextDouble() * local.NextDouble() * 120, 1);
+        var ratio = Math.Round(0.4 + local.NextDouble() * 4.2, 2);
+
+        var signals = new List<string>();
+        if (price >= ma20 && change > 0)
+            signals.Add("多头");
+        if (rsi < 32)
+            signals.Add("超卖");
+        else if (rsi > 72)
+            signals.Add("超买");
+        if (ratio >= 1.8)
+            signals.Add("放量");
+        if (change >= 5)
+            signals.Add("强势");
+        if (signals.Count == 0)
+            signals.Add("观察");
+
+        return new StockQuote
         {
-            var seed = code.Aggregate(17, (acc, ch) => acc * 31 + ch);
-            var local = new Random(seed);
-            var price = Math.Round(4 + local.NextDouble() * local.NextDouble() * 240, 2);
-            var change = Math.Round((local.NextDouble() - 0.46) * 9.6, 2);
-            var ma20 = Math.Round(price * (0.9 + local.NextDouble() * 0.22), 2);
-            var ma5 = Math.Round(price * (0.965 + local.NextDouble() * 0.06), 2);
-            var rsi = Math.Round(24 + local.NextDouble() * 62, 1);
-            var turnover = Math.Round(0.3 + local.NextDouble() * local.NextDouble() * 16, 2);
-            var cap = Math.Round(60 + local.NextDouble() * local.NextDouble() * 22000, 1);
-            var pe = Math.Round(6 + local.NextDouble() * local.NextDouble() * 120, 1);
-            var ratio = Math.Round(0.4 + local.NextDouble() * 4.2, 2);
+            Code = code,
+            Name = name,
+            Sector = sector,
+            Price = price,
+            ChangePercent = change,
+            TurnoverRate = turnover,
+            MarketCap = cap,
+            Pe = pe,
+            Rsi14 = rsi,
+            VolumeRatio = ratio,
+            Ma5 = ma5,
+            Ma20 = ma20,
+            Signals = signals
+        };
+    }
 
-            var signals = new List<string>();
-            if (price >= ma20 && change > 0)
-                signals.Add("多头");
-            if (rsi < 32)
-                signals.Add("超卖");
-            else if (rsi > 72)
-                signals.Add("超买");
-            if (ratio >= 1.8)
-                signals.Add("放量");
-            if (change >= 5)
-                signals.Add("强势");
-            if (signals.Count == 0)
-                signals.Add("观察");
+    private static readonly string[] ConstituentPrefixes =
+    [
+        "华芯", "中微", "晶盛", "拓瑞", "盛达", "北科", "南光", "精锐",
+        "海纳", "天芯", "联合", "微电", "科瑞", "东晶", "恒芯", "博杰",
+        "晟睿", "启明", "光驰", "华创", "泰和", "瑞芯", "凯达", "新源"
+    ];
 
-            list.Add(new StockQuote
-            {
-                Code = code,
-                Name = name,
-                Sector = sector,
-                Price = price,
-                ChangePercent = change,
-                TurnoverRate = turnover,
-                MarketCap = cap,
-                Pe = pe,
-                Rsi14 = rsi,
-                VolumeRatio = ratio,
-                Ma5 = ma5,
-                Ma20 = ma20,
-                Signals = signals
-            });
+    private static readonly string[] ConstituentSuffixes =
+    [
+        "科技", "电子", "半导体", "装备", "精密", "材料", "智能", "微电", "传感", "股份", "光电", "自动化"
+    ];
+
+    /// <summary>演示模式的产业链成分股：环节规模取桑基图里的权重，保证图上标 42 家时列表里真有 42 家。</summary>
+    private static List<StockQuote> BuildChainStocks(IReadOnlyList<SectorTier> tiers, IReadOnlyList<SectorLink> links)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var tier in tiers)
+            foreach (var sector in tier.Sectors)
+                counts.TryAdd(sector, 0);
+
+        foreach (var link in links)
+        {
+            var value = Math.Max(1, (int)Math.Round(link.Value));
+            counts[link.Source] = Math.Max(counts.GetValueOrDefault(link.Source), value);
+            counts[link.Target] = Math.Max(counts.GetValueOrDefault(link.Target), value);
         }
 
-        _ = random;
+        var list = new List<StockQuote>();
+        var sequence = 0;
+        foreach (var tier in tiers)
+        {
+            foreach (var sector in tier.Sectors)
+            {
+                var target = counts.GetValueOrDefault(sector);
+                var known = Seeds.Where(seed => string.Equals(seed.Sector, sector, StringComparison.Ordinal)).ToList();
+                var sectorSeed = sector.Aggregate(31, (acc, ch) => unchecked(acc * 131 + ch));
+                for (var i = 0; i < target; i++)
+                {
+                    if (i < known.Count)
+                    {
+                        list.Add(BuildQuote(known[i].Code, known[i].Name, sector));
+                        continue;
+                    }
+
+                    var slot = sectorSeed + i - known.Count;
+                    var prefix = ConstituentPrefixes[(slot & 0x7FFFFFFF) % ConstituentPrefixes.Length];
+                    var suffix = ConstituentSuffixes[((slot & 0x7FFFFFFF) / ConstituentPrefixes.Length + (sectorSeed & 0xFF)) % ConstituentSuffixes.Length];
+                    var code = (301000 + ++sequence).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    list.Add(BuildQuote(code, prefix + suffix, sector));
+                }
+            }
+        }
+
         return list;
     }
 
     private static List<SectorChain> BuildChains()
     {
-        var stocks = Stocks;
         SectorChain Chain(
             string id, string name, string summary, string[] up, string[] mid, string[] down,
             (string From, string To, double Value)[] links)
         {
-            var all = up.Concat(mid).Concat(down).ToHashSet();
+            var tiers = new List<SectorTier>
+            {
+                new() { Title = "上游", Description = "原材料、设备与核心零部件", Sectors = [.. up] },
+                new() { Title = "中游", Description = "制造、集成与关键技术", Sectors = [.. mid] },
+                new() { Title = "下游", Description = "终端需求与应用场景", Sectors = [.. down] }
+            };
+            var chainLinks = links
+                .Select(l => new SectorLink { Source = l.From, Target = l.To, Value = l.Value })
+                .ToList();
             return new SectorChain
             {
                 Id = id,
                 Name = name,
                 Summary = summary,
-                Tiers =
-                [
-                    new SectorTier { Title = "上游", Description = "原材料、设备与核心零部件", Sectors = [.. up] },
-                    new SectorTier { Title = "中游", Description = "制造、集成与关键技术", Sectors = [.. mid] },
-                    new SectorTier { Title = "下游", Description = "终端需求与应用场景", Sectors = [.. down] }
-                ],
-                Links = links.Select(l => new SectorLink { Source = l.From, Target = l.To, Value = l.Value }).ToList(),
-                Stocks = stocks.Where(s => all.Contains(s.Sector))
+                Tiers = tiers,
+                Links = chainLinks,
+                // 每个环节的成分股数量与桑基图里标注的数值对应，点击任一环节能看到完整名单。
+                Stocks = BuildChainStocks(tiers, chainLinks)
                     .OrderByDescending(s => s.ChangePercent)
-                    .Take(12)
                     .ToList()
             };
         }
@@ -444,6 +502,85 @@ public static class DemoData
 
     public static List<string> SectorCatalog()
         => Stocks.Select(s => s.Sector).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
+
+    public static string NameOf(string code)
+        => Stocks.FirstOrDefault(s => s.Code == code)?.Name ?? code;
+
+    /// <summary>
+    /// 海龟分析用的内置演示日线：固定种子生成 760 根带趋势/震荡切换的 OHLC，
+    /// Python 未就绪或行情接口限流时仍可完整验证 N、通道、加仓与回测。
+    /// </summary>
+    public static TurtlePriceSeries TurtleSeries(string code, string? name = null)
+    {
+        var known = Stocks.FirstOrDefault(s => s.Code == code);
+        var seed = code.Aggregate(20261224, (acc, ch) => unchecked(acc * 31 + ch));
+        var random = new Random(seed);
+        var count = 760;
+        const double tick = 0.01;
+
+        var tradingDays = new List<DateTime>(count);
+        var cursor = DateTime.Today;
+        while (tradingDays.Count < count)
+        {
+            if (cursor.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                tradingDays.Add(cursor);
+            cursor = cursor.AddDays(-1);
+        }
+
+        tradingDays.Reverse();
+
+        var price = known is not null ? Math.Max(6, known.Price) : Math.Round(8 + random.NextDouble() * random.NextDouble() * 180, 2);
+        var drift = 0.0008;
+        var sigma = 0.018;
+        var regimeLeft = 0;
+        var bars = new List<PriceBar>(count);
+
+        for (var i = 0; i < count; i++)
+        {
+            if (regimeLeft-- <= 0)
+            {
+                regimeLeft = 55 + random.Next(55);
+                drift = random.NextDouble() switch
+                {
+                    < 0.38 => 0.0018 + random.NextDouble() * 0.0016,   // 上涨趋势
+                    < 0.68 => -0.0014 - random.NextDouble() * 0.0012,  // 下跌趋势
+                    _ => (random.NextDouble() - 0.5) * 0.0006          // 横盘震荡
+                };
+                sigma = 0.011 + random.NextDouble() * 0.022;
+            }
+
+            var gap = (random.NextDouble() - 0.5) * sigma * 0.9;
+            var open = Math.Max(tick, price * (1 + gap));
+            // 近似正态的日收益（两次均匀分布相加）
+            var shock = (random.NextDouble() + random.NextDouble() - 1.0) * sigma * 1.7;
+            var close = Math.Max(tick, open * (1 + drift + shock));
+            var spread = Math.Abs(close - open) + price * sigma * (0.25 + random.NextDouble() * 0.7);
+            var high = Math.Max(open, close) + spread * random.NextDouble() * 0.6;
+            var low = Math.Max(tick, Math.Min(open, close) - spread * random.NextDouble() * 0.6);
+            var volume = Math.Round((0.6 + random.NextDouble() * 1.8) * (known is not null ? 4_000_000 : 12_000_000), 0);
+
+            bars.Add(new PriceBar
+            {
+                Date = tradingDays[i].ToString("yyyy-MM-dd"),
+                Open = Math.Round(open, 2),
+                High = Math.Round(high, 2),
+                Low = Math.Round(low, 2),
+                Close = Math.Round(close, 2),
+                Volume = volume
+            });
+            price = close;
+        }
+
+        return new TurtlePriceSeries
+        {
+            Code = code,
+            Name = !string.IsNullOrWhiteSpace(name) ? name! : NameOf(code),
+            Source = "demo",
+            Adjust = "qfq",
+            Note = "内置演示日线（固定种子生成，仅用于验证规则与流程）",
+            Bars = bars
+        };
+    }
 
     private static string FormatRange(double min, double max, string unit = "")
     {

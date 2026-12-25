@@ -1,0 +1,620 @@
+<UserControl
+    d:DesignHeight="760"
+    d:DesignWidth="1200"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.TurtleView"
+    x:DataType="vm:TurtleViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:rows="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!--  页头  -->
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock
+                        Classes="title"
+                        Text="海龟交易法则" />
+                    <arc:Badge
+                        Content="《海龟交易法则》原版规则 + 第十章六个系统"
+                        Size="Small"
+                        Tone="Info"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock
+                    Classes="hint"
+                    MaxWidth="900"
+                    HorizontalAlignment="Left"
+                    Text="{Binding StatusText}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="340,*"
+            ColumnSpacing="10"
+            Margin="26,0,26,26">
+
+            <!--  左：输入 + 历史  -->
+            <arc:ScrollArea Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10">
+                    <Border
+                        Classes="card"
+                        Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                Classes="section"
+                                Text="输入一只 A 股，按海龟交易法则分析" />
+                            <arc:Input
+                                Label="股票代码"
+                                Placeholder="如 600519"
+                                Text="{Binding Code, Mode=TwoWay}" />
+                            <arc:Input
+                                Description="用于计算头寸单位：账户 1% ÷ N 股，A 股按 100 股向下取整"
+                                Label="账户资金（元）"
+                                Placeholder="1000000"
+                                Text="{Binding CapitalText, Mode=TwoWay}" />
+                            <arc:Button
+                                Classes="accent"
+                                Command="{Binding AnalyzeCommand}"
+                                Content="海龟法则分析"
+                                HorizontalAlignment="Stretch"
+                                IsLoading="{Binding IsBusy}" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="步骤：真实波动幅度 N(ATR20) → 20 / 55 日唐奇安通道 → 2N 止损与 0.5N 加仓 → 10 / 20 日退出 → 历史回测。数据为前复权日线，Python 未就绪或接口限流时回退内置演示日线并明确标注。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Classes="card"
+                        Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock
+                                Classes="section"
+                                Margin="4,2,0,0"
+                                Text="历史分析（保存于 SQLite）" />
+                            <arc:EmptyState
+                                Description="每次分析都会保存到本地数据库，随时可以重新打开、对比不同股票。"
+                                IsVisible="{Binding !HasHistory}"
+                                Title="还没有记录" />
+                            <ListBox
+                                ItemsSource="{Binding History}"
+                                MaxHeight="380"
+                                SelectedItem="{Binding SelectedHistory, Mode=TwoWay}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:TurtleHistoryRow">
+                                        <StackPanel Spacing="5">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <TextBlock
+                                                    Classes="body"
+                                                    FontWeight="Medium"
+                                                    Text="{Binding Title}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <arc:Badge
+                                                    Grid.Column="1"
+                                                    Content="{Binding VerdictText}"
+                                                    Size="Small"
+                                                    Tone="{Binding Tone}" />
+                                            </Grid>
+                                            <TextBlock
+                                                Classes="hint"
+                                                Text="{Binding Subtitle}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <TextBlock
+                                                    Classes="hint"
+                                                    Text="点击查看"
+                                                    VerticalAlignment="Center" />
+                                                <arc:Button
+                                                    Grid.Column="1"
+                                                    Command="{Binding $parent[UserControl].((vm:TurtleViewModel)DataContext).DeleteHistoryCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Content="删除"
+                                                    Size="Small"
+                                                    Variant="Ghost" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </arc:ScrollArea>
+
+            <!--  右：结果  -->
+            <Border
+                Classes="card"
+                Grid.Column="1">
+                <Grid>
+                    <arc:EmptyState
+                        Description="输入股票代码后，会按《海龟交易法则》计算 N、系统1（20日突破）/ 系统2（55日突破）的当前状态、四单位分批建仓与止损、第十章六个海龟式系统、只做多历史回测，以及书中的完整法则。"
+                        IsVisible="{Binding !HasAnalysis}"
+                        Title="等待一只股票" />
+
+                    <Grid
+                        IsVisible="{Binding HasAnalysis}"
+                        RowDefinitions="Auto,Auto,Auto,*">
+
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="18,14,18,8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="16"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="{Binding HeaderTitle}" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding HeaderSubtitle}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Top">
+                                <arc:Badge
+                                    Content="{Binding SourceText}"
+                                    Size="Small"
+                                    Tone="Neutral" />
+                                <arc:Badge
+                                    Content="{Binding VerdictText}"
+                                    Size="Small"
+                                    Tone="{Binding VerdictTone}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <UniformGrid
+                            Grid.Row="1"
+                            ColumnSpacing="10"
+                            Columns="2"
+                            Margin="18,2,18,8"
+                            RowSpacing="8">
+                            <arc:MetricCard
+                                Context="{Binding CloseContext}"
+                                Decimals="2"
+                                Label="最新收盘"
+                                Suffix=" 元"
+                                Value="{Binding CloseValue}" />
+                            <arc:MetricCard
+                                Context="{Binding NContext}"
+                                Decimals="2"
+                                Label="N = ATR(20)"
+                                Value="{Binding NValue}" />
+                            <arc:MetricCard
+                                Context="{Binding UnitSharesContext}"
+                                Decimals="0"
+                                Label="1 个单位"
+                                Suffix=" 股"
+                                Value="{Binding UnitSharesValue}" />
+                            <arc:MetricCard
+                                Context="{Binding BreakoutContext}"
+                                Decimals="2"
+                                Label="系统1 突破价"
+                                Suffix=" 元"
+                                Value="{Binding BreakoutValue}" />
+                        </UniformGrid>
+
+                        <arc:SegmentedControl
+                            Grid.Row="2"
+                            HorizontalAlignment="Left"
+                            Margin="18,0,18,6"
+                            SelectedValue="{Binding ActiveTab, Mode=TwoWay}">
+                            <arc:SegmentedOption Label="交易方案" Value="plan" />
+                            <arc:SegmentedOption Label="六大系统" Value="systems" />
+                            <arc:SegmentedOption Label="历史回测" Value="backtest" />
+                            <arc:SegmentedOption Label="法则与原理" Value="rules" />
+                        </arc:SegmentedControl>
+
+                        <!--  交易方案  -->
+                        <arc:ScrollArea
+                            Grid.Row="3"
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding IsPlanTab}">
+                            <StackPanel
+                                Margin="18,4,18,18"
+                                Spacing="12">
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="5">
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="市场状态与头寸规模（第二章 / 第八章）" />
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding SummaryText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding CapitalHint}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <ListBox
+                                    ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                    ItemsSource="{Binding SystemStates}"
+                                    MaxHeight="560"
+                                    SelectionMode="Single">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="rows:TurtleStateVm">
+                                            <Border
+                                                Classes="panel"
+                                                Margin="0,0,0,10"
+                                                Padding="14,12">
+                                                <StackPanel Spacing="6">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock
+                                                            Classes="body"
+                                                            FontWeight="Bold"
+                                                            Text="{Binding Name}" />
+                                                        <StackPanel
+                                                            Grid.Column="1"
+                                                            Orientation="Horizontal"
+                                                            Spacing="6">
+                                                            <arc:Badge
+                                                                Content="{Binding Status}"
+                                                                Size="Small"
+                                                                Tone="{Binding Tone}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <TextBlock
+                                                        Classes="body"
+                                                        Text="{Binding SignalText}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding Levels}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        IsVisible="{Binding HasNote}"
+                                                        Text="{Binding PositionNote}"
+                                                        TextWrapping="Wrap" />
+                                                    <Border
+                                                        Height="1"
+                                                        Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding EntryRule}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding ExitRule}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="{Binding PlanTitle}" />
+                                    <arc:DataGrid
+                                        Density="Compact"
+                                        ExportFileName="stocknext-turtle-plan"
+                                        ExportFormats="All"
+                                        ItemsSource="{Binding PlanRows}"
+                                        Label="分批建仓计划"
+                                        MaxViewportHeight="220">
+                                        <arc:DataGridColumn
+                                            Header="单位"
+                                            Key="unit"
+                                            Width="100" />
+                                        <arc:DataGridColumn
+                                            Header="触发价"
+                                            Key="trigger"
+                                            Width="100" />
+                                        <arc:DataGridColumn
+                                            Header="加仓后统一止损"
+                                            Key="stop"
+                                            Width="150" />
+                                        <arc:DataGridColumn
+                                            Header="每单位股数"
+                                            Key="shares"
+                                            Width="120" />
+                                        <arc:DataGridColumn
+                                            Header="每单位市值"
+                                            Key="value"
+                                            Width="150" />
+                                        <arc:DataGridColumn
+                                            Header="该单位 2N 风险"
+                                            Key="risk"
+                                            Width="200" />
+                                    </arc:DataGrid>
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="{Binding TreeRuleText}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </arc:ScrollArea>
+
+                        <!--  六大系统  -->
+                        <arc:ScrollArea
+                            Grid.Row="3"
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding IsSystemsTab}">
+                            <StackPanel
+                                Margin="18,4,18,18"
+                                Spacing="10">
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="第十章《海龟式交易系统》的六个系统当前读数；350 日均线系列需要至少 351 根日 K，数据不足时会标注。"
+                                    TextWrapping="Wrap" />
+                                <ListBox
+                                    ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                    ItemsSource="{Binding SixSystems}"
+                                    MaxHeight="560"
+                                    SelectionMode="Single">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="rows:TurtleSixVm">
+                                            <Border
+                                                Classes="panel"
+                                                Margin="0,0,0,10"
+                                                Padding="14,12">
+                                                <StackPanel Spacing="6">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                        <TextBlock
+                                                            Classes="body"
+                                                            FontWeight="Bold"
+                                                            Text="{Binding Name}" />
+                                                        <arc:Badge
+                                                            Grid.Column="1"
+                                                            Content="{Binding Signal}"
+                                                            Size="Small"
+                                                            Tone="{Binding Tone}" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding Rule}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Classes="body"
+                                                        Text="{Binding Detail}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </arc:ScrollArea>
+
+                        <!--  历史回测  -->
+                        <Grid
+                            Grid.Row="3"
+                            IsVisible="{Binding IsBacktestTab}"
+                            RowDefinitions="Auto,Auto,*">
+
+                            <StackPanel
+                                Grid.Row="0"
+                                Margin="18,4,18,6"
+                                Spacing="4">
+                                <arc:SegmentedControl
+                                    HorizontalAlignment="Left"
+                                    SelectedValue="{Binding BacktestTab, Mode=TwoWay}">
+                                    <arc:SegmentedOption Label="系统1 · 20日突破 / 10日退出" Value="system1" />
+                                    <arc:SegmentedOption Label="系统2 · 55日突破 / 20日退出" Value="system2" />
+                                </arc:SegmentedControl>
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="只做多；每单位 1N = 建仓时账户 1%，最多 4 单位，每 0.5N 加仓；2N 止损并随加仓上移；R 乘数以 1 单位 2N 止损（账户 2%）为 1R；不计佣金、印花税与滑点。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Grid
+                                Grid.Row="1"
+                                ColumnDefinitions="*,*"
+                                ColumnSpacing="10"
+                                Margin="18,0,18,6">
+                                <Border
+                                    Classes="panel"
+                                    Padding="12,8">
+                                    <ListBox
+                                        ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                        ItemsSource="{Binding BacktestStats}"
+                                        MaxHeight="240"
+                                        SelectionMode="Single">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:TurtleStatVm">
+                                                <Grid
+                                                    ColumnDefinitions="1.1*,*,*"
+                                                    ColumnSpacing="6"
+                                                    Margin="0,1.5">
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding Label}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Classes="body mono"
+                                                        FontSize="11.5"
+                                                        Text="{Binding System1}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Classes="body mono"
+                                                        FontSize="11.5"
+                                                        Text="{Binding System2}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+
+                                <Border
+                                    Grid.Column="1"
+                                    Classes="panel"
+                                    Padding="12,10">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="账户净值曲线（初始 = 100，逐日盯市；当前所选系统）" />
+                                        <arc:LineChart
+                                            CategoryLabel="日期"
+                                            ItemsSource="{Binding EquityPoints}"
+                                            Label="账户净值"
+                                            PlotHeight="200"
+                                            ShowLegend="False" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="上表两列依次为：系统1（20日突破 / 10日退出）｜系统2（55日突破 / 20日退出）。"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <arc:DataGrid
+                                Grid.Row="2"
+                                Density="Compact"
+                                ExportFileName="stocknext-turtle-trades"
+                                ExportFormats="All"
+                                ItemsSource="{Binding TradeRows}"
+                                Label="最近交易（最新在上，最多 30 笔）"
+                                MaxViewportHeight="300">
+                                <arc:DataGridColumn
+                                    Header="#"
+                                    Key="no"
+                                    Width="56" />
+                                <arc:DataGridColumn
+                                    Header="入市日"
+                                    Key="entry"
+                                    Width="96" />
+                                <arc:DataGridColumn
+                                    Header="退出日"
+                                    Key="exit"
+                                    Width="96" />
+                                <arc:DataGridColumn
+                                    Header="入市价"
+                                    Key="entryPrice"
+                                    Width="80" />
+                                <arc:DataGridColumn
+                                    Header="退出价"
+                                    Key="exitPrice"
+                                    Width="80" />
+                                <arc:DataGridColumn
+                                    Header="N"
+                                    Key="n"
+                                    Width="64" />
+                                <arc:DataGridColumn
+                                    Header="单位"
+                                    Key="units"
+                                    Width="56" />
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="盈亏%"
+                                    Key="pnl"
+                                    Type="Percent"
+                                    Width="86">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule
+                                            Bold="True"
+                                            Condition="GreaterThan"
+                                            Tone="Danger"
+                                            Value="0" />
+                                        <arc:DataGridFormatRule
+                                            Bold="True"
+                                            Condition="LessThan"
+                                            Tone="Success"
+                                            Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="R"
+                                    Key="r"
+                                    Type="Number"
+                                    Width="70">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule
+                                            Condition="GreaterThan"
+                                            Tone="Danger"
+                                            Value="0" />
+                                        <arc:DataGridFormatRule
+                                            Condition="LessThan"
+                                            Tone="Success"
+                                            Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                                <arc:DataGridColumn
+                                    Header="持有"
+                                    Key="hold"
+                                    Width="70" />
+                                <arc:DataGridColumn
+                                    Header="退出原因"
+                                    Key="reason"
+                                    Width="170" />
+                            </arc:DataGrid>
+                        </Grid>
+
+                        <!--  法则  -->
+                        <Grid
+                            Grid.Row="3"
+                            IsVisible="{Binding IsRulesTab}"
+                            Margin="18,4,18,18"
+                            RowDefinitions="Auto,*">
+                            <TextBlock
+                                Classes="hint"
+                                Text="以下法则全部取自《海龟交易法则》（柯蒂斯·费思）：原版法则附录、第二～十四章与第十章六个系统。"
+                                TextWrapping="Wrap" />
+                            <ListBox
+                                Grid.Row="1"
+                                ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                ItemsSource="{Binding RuleRows}"
+                                Margin="0,10,0,0"
+                                SelectionMode="Single">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:TurtleRuleVm">
+                                        <Border
+                                            Classes="panel"
+                                            Margin="0,0,0,8"
+                                            Padding="14,12">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <arc:Badge
+                                                        Content="{Binding Group}"
+                                                        Size="Small"
+                                                        Tone="Neutral"
+                                                        VerticalAlignment="Center" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Classes="body"
+                                                        FontWeight="Bold"
+                                                        Text="{Binding Title}"
+                                                        TextWrapping="Wrap" />
+                                                </Grid>
+                                                <TextBlock
+                                                    Classes="body"
+                                                    Text="{Binding Text}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

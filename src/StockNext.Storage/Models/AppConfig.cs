@@ -18,6 +18,9 @@ public sealed class AppConfig
     /// <summary>auto / demo / tkshare。auto 在 Python 就绪时用实时数据，否则回退内置演示数据。</summary>
     public string DataMode { get; set; } = "auto";
 
+    /// <summary>Tushare Pro Token；配置后行情脚本优先用 tushare（比 akshare 稳定），同时保存在本地 data\config.json。</summary>
+    public string TushareToken { get; set; } = string.Empty;
+
     /// <summary>行情刷新间隔（秒），0 表示不自动刷新。</summary>
     public int RefreshSeconds { get; set; } = 30;
 

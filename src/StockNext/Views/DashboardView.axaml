@@ -8,9 +8,14 @@
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theming="clr-namespace:StockNext.Theming"
     xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
     xmlns:rows="clr-namespace:StockNext.ViewModels;assembly=StockNext"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <theming:ArcToneColorConverter x:Key="ToneColorConverter" />
+    </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,*">
 
@@ -57,15 +62,22 @@
 
                 <!--  KPI 行  -->
                 <UniformGrid Columns="4" ColumnSpacing="12">
-                    <arc:MetricCard
-                        Change="{Binding IndexChangeText}"
-                        Context="{Binding AsOfText}"
-                        Decimals="2"
-                        IsChangeGlyphVisible="True"
-                        Label="{Binding IndexName}"
-                        Margin="0,0,12,0"
-                        Value="{Binding IndexValueNumber}"
-                        VerticalAlignment="Top" />
+                    <Grid Margin="0,0,12,0">
+                        <arc:MetricCard
+                            Context="{Binding AsOfText}"
+                            Decimals="2"
+                            Label="{Binding IndexName}"
+                            Value="{Binding IndexValueNumber}"
+                            VerticalAlignment="Top" />
+                        <!--  A 股习惯：上涨红色（Danger）、下跌绿色（Success），不用 MetricCard 自带的西方涨跌配色  -->
+                        <arc:Badge
+                            HorizontalAlignment="Right"
+                            Margin="0,12,12,0"
+                            VerticalAlignment="Top"
+                            Content="{Binding IndexChangeText}"
+                            Size="Small"
+                            Tone="{Binding IndexTone}" />
+                    </Grid>
                     <arc:MetricCard
                         Context="两市合计"
                         Decimals="0"
@@ -114,7 +126,16 @@
                                 ItemsSource="{Binding TrendPoints}"
                                 Label="{Binding IndexName}"
                                 PlotHeight="250"
-                                ShowLegend="False" />
+                                ShowLegend="False">
+                                <!--  A 股习惯：指数上涨时曲线用红色（Danger），下跌时用绿色（Success）  -->
+                                <arc:LineChart.Series>
+                                    <arc:ChartSeries
+                                        Color="{Binding IndexTone, Converter={StaticResource ToneColorConverter}}"
+                                        Key="index"
+                                        Name="{Binding IndexName}"
+                                        Values="{Binding TrendValues}" />
+                                </arc:LineChart.Series>
+                            </arc:LineChart>
                         </StackPanel>
                     </Border>
 
@@ -148,8 +169,12 @@
                                 FontWeight="Bold"
                                 Foreground="{arc:ArcDesignTokenResource Foreground}"
                                 Text="强势板块" />
-                            <ItemsControl ItemsSource="{Binding HotSectors}">
-                                <ItemsControl.ItemTemplate>
+                            <ListBox
+                                ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                ItemsSource="{Binding HotSectors}"
+                                MaxHeight="360"
+                                SelectionMode="Single">
+                                <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="rows:SectorRow">
                                         <Border Classes="row" Margin="0,0,0,6">
                                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -174,8 +199,8 @@
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </StackPanel>
                     </Border>
 
@@ -189,8 +214,12 @@
                                 FontWeight="Bold"
                                 Foreground="{arc:ArcDesignTokenResource Foreground}"
                                 Text="涨幅榜" />
-                            <ItemsControl ItemsSource="{Binding Gainers}">
-                                <ItemsControl.ItemTemplate>
+                            <ListBox
+                                ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                ItemsSource="{Binding Gainers}"
+                                MaxHeight="420"
+                                SelectionMode="Single">
+                                <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="rows:StockRow">
                                         <Grid
                                             ColumnDefinitions="*,Auto"
@@ -215,8 +244,8 @@
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </StackPanel>
                     </Border>
 
@@ -230,8 +259,12 @@
                                 FontWeight="Bold"
                                 Foreground="{arc:ArcDesignTokenResource Foreground}"
                                 Text="跌幅榜" />
-                            <ItemsControl ItemsSource="{Binding Losers}">
-                                <ItemsControl.ItemTemplate>
+                            <ListBox
+                                ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                ItemsSource="{Binding Losers}"
+                                MaxHeight="420"
+                                SelectionMode="Single">
+                                <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="rows:StockRow">
                                         <Grid
                                             ColumnDefinitions="*,Auto"
@@ -256,8 +289,8 @@
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </StackPanel>
                     </Border>
                 </Grid>

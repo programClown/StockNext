@@ -44,14 +44,11 @@ public sealed class SectorRow
     public BadgeTone Tone => IsUp ? BadgeTone.Danger : IsDown ? BadgeTone.Success : BadgeTone.Neutral;
 }
 
-public sealed partial class ReportRow : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+public sealed class ReportRow
 {
     public ReportRow(StockNext.Storage.Models.ReportRecord record) => Record = record;
 
     public StockNext.Storage.Models.ReportRecord Record { get; }
-
-    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
-    private bool _isSelected;
     public string Id => Record.Id;
     public string Title => Record.Title;
     public string Summary => Record.Summary;
@@ -60,6 +57,8 @@ public sealed partial class ReportRow : CommunityToolkit.Mvvm.ComponentModel.Obs
     {
         "screen" => "选股",
         "sector" => "产业链",
+        "filing" => "财报",
+        "turtle" => "海龟",
         _ => "复盘"
     };
 }

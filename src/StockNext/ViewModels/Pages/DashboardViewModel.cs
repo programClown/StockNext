@@ -43,6 +43,7 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private double _upRatioNumber;
     [ObservableProperty] private double _limitUpNumber;
     [ObservableProperty] private IReadOnlyList<ChartPoint> _trendPoints = [];
+    [ObservableProperty] private IReadOnlyList<double> _trendValues = [];
     [ObservableProperty] private IReadOnlyList<ChartPoint> _sectorPoints = [];
     [ObservableProperty] private List<double> _indexSpark = [];
     [ObservableProperty] private List<double> _breadthSpark = [];
@@ -127,7 +128,13 @@ public partial class DashboardViewModel : ObservableObject
     {
         _snapshot = snapshot;
         AsOfText = snapshot.AsOf.ToString("yyyy-MM-dd HH:mm");
-        SourceText = snapshot.Source == "demo" ? "内置演示数据" : "Python 实时行情";
+        SourceText = snapshot.Source switch
+        {
+            "demo" => "内置演示数据",
+            "tushare" => "Tushare Pro 实时行情",
+            "cache" => "上次缓存的本地行情",
+            _ => "Python 实时行情"
+        };
         IndexName = snapshot.IndexName;
         IndexValueText = snapshot.IndexValue.ToString("N2");
         IndexChangeText = snapshot.IndexChangePercent >= 0
@@ -152,6 +159,7 @@ public partial class DashboardViewModel : ObservableObject
             Label = point.Date.ToString("yyyy-MM-dd"),
             AxisLabel = point.Date.ToString("MM-dd")
         }).ToArray();
+        TrendValues = snapshot.Trend.Select(point => point.Close).ToArray();
 
         SectorPoints = snapshot.HotSectors
             .Select(s => new ChartPoint(s.Name, Math.Max(0.1, Math.Abs(s.NetInflow)))

@@ -16,6 +16,8 @@ import _arc_common as common
 
 
 def fetch_sector_codes(tk: Any, sector: str) -> set[str]:
+    if tk is None:
+        return set()
     try:
         frame = tk.stock_board_industry_cons_em(symbol=sector)
         if frame is None or len(frame) == 0:
@@ -27,13 +29,12 @@ def fetch_sector_codes(tk: Any, sector: str) -> set[str]:
 
 
 def history_metrics(tk: Any, code: str) -> tuple[float, float, float]:
-    """返回 (rsi14, ma5, ma20)；失败时给中性值。"""
+    """返回 (rsi14, ma5, ma20)；失败时给中性值。日线优先 Tushare，其次东财 / 腾讯。"""
+    _ = tk
     try:
         end = dt.date.today()
         start = end - dt.timedelta(days=140)
-        frame = tk.stock_zh_a_hist(symbol=code, period="daily",
-                                   start_date=start.strftime("%Y%m%d"),
-                                   end_date=end.strftime("%Y%m%d"), adjust="qfq")
+        frame, _source = common.history_frame(code, start.strftime("%Y%m%d"), end.strftime("%Y%m%d"))
         if frame is None or len(frame) < 2:
             return 50.0, 0.0, 0.0
         closes = [common.num(value) for value in frame["收盘"].tolist() if common.num(value) > 0]
@@ -53,11 +54,16 @@ def main() -> None:
     universe = str(request.get("universe") or "all")
     steps = request.get("steps") or []
 
-    tk = common.load_provider()
-    spot = tk.stock_zh_a_spot_em()
+    spot = common.spot_snapshot()
+    source = common.LAST_SOURCE
     if spot is None or len(spot) == 0:
-        common.emit(False, None, "tkshare 返回空行情")
+        common.emit(False, None, "行情接口返回空（tushare / akshare 均不可用）")
         return
+    try:
+        tk = common.load_provider()
+    except Exception as exc:  # noqa: BLE001
+        common.log(f"tkshare/akshare 不可用，用 Tushare 完成选股: {exc}")
+        tk = None
 
     scanned = len(spot)
     rows = spot.copy()
@@ -99,8 +105,10 @@ def main() -> None:
                     sector_codes = codes if sector_codes is None else (sector_codes & codes)
                     conditions.append(f"行业：{sector}")
                 else:
-                    rows = rows[rows["名称"].astype(str).str.contains(sector, na=False)]
-                    conditions.append(f"关键词行业：{sector}")
+                    name_hit = rows["名称"].astype(str).str.contains(sector, na=False)
+                    industry_hit = rows["所属行业"].astype(str).str.contains(sector, na=False) if "所属行业" in rows.columns else False
+                    rows = rows[name_hit | industry_hit]
+                    conditions.append(f"行业：{sector}")
         elif kind == "price":
             low, high = number("min"), number("max")
             if low == low:
@@ -165,7 +173,7 @@ def main() -> None:
     if rows is None or len(rows) == 0:
         common.emit(True, {
             "generatedAt": dt.datetime.now().isoformat(timespec="seconds"),
-            "source": "tkshare", "strategyName": "", "matched": 0, "scanned": scanned,
+            "source": source, "strategyName": "", "matched": 0, "scanned": scanned,
             "conditions": conditions or ["全市场扫描"], "rows": [], "note": "没有命中的标的",
         })
         return
@@ -241,13 +249,13 @@ def main() -> None:
 
     common.emit(True, {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"),
-        "source": "tkshare",
+        "source": source,
         "strategyName": "",
         "matched": len(output),
         "scanned": scanned,
         "conditions": conditions or ["全市场扫描"],
         "rows": output,
-        "note": "tkshare 实时选股",
+        "note": "tushare 实时选股" if source == "tushare" else f"{source} 实时选股",
     })
 
 
