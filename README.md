@@ -2,32 +2,7 @@
 
 面向 A 股个人研究的策略选股工作台：实时行情（Tushare Pro 优先，akshare / tkshare 兜底）、条件选股、可拖拽的策略脑图、AI 自然语言选股、板块上下游图谱、按《手把手教你读财报》逐项提取与排雷的财报研读、按《海龟交易法则》分析个股的海龟法则、Markdown 研报，以及一个随程序打包、免安装的 Python 环境。
 
-Windows · .NET 10 · Avalonia 12.2.1 · TKCode.Arc 1.3.2 · SQLite · Tushare Pro · 内置 CPython（tushare / tkshare / akshare）· Native AOT
-
----
-
-## 它有什么
-
-| 能力 | 说明 |
-| --- | --- |
-| 市场总览 | 上证指数 90 日走势、成交额、涨跌家数、涨停/跌停、强势板块净流入、涨跌幅榜；**红涨绿跌**（指数曲线、涨跌幅徽章、DataGrid 涨跌幅列全部按 A 股习惯着色）；支持一键刷新与生成复盘报告 |
-| 条件选股 | 股票池、行业、涨跌幅、PE、市值、换手率、量比、RSI、20 日均线、关键词组合过滤；结果用 Arc DataGrid 展示，可排序、筛选、导出 CSV/Excel |
-| 策略脑图 | 基于 `WorkflowCanvas` 的可拖拽工作流：节点、连线、撤销/重做、框选、自动布局、缩放与小地图；每个节点可改参数，保存到 SQLite，运行后回放节点状态并生成报告 |
-| 板块图谱 | 6 条产业链（半导体、新能源车、AI 算力、光伏、医药、白酒消费），用 `SankeyFlow` 展示上游 → 中游 → 下游的流向，附环节说明与成分股表现 |
-| 财报研读 | 选择本地 PDF 或输入代码从巨潮资讯网下载年报/半年报/季报；按《手把手教你读财报》的框架提取审计意见、重要提示、合并三表、主要会计数据与财务指标、董事会报告要点（分红、研发、客户集中度、员工与人均薪酬），并逐条给出排除项 / 警示项 / 正面观察 / 优质企业 5 条 / 现金流量表肖像 / 舞弊信号；结果整份 JSON 写入 SQLite，同时生成 Markdown 研报 |
-| 海龟法则 | 输入 A 股代码与账户资金，按《海龟交易法则》计算 N（ATR20）、系统1（20日突破/10日退出）与系统2（55日突破/20日退出）的当前状态与持仓、四单位分批建仓与 2N 止损计划、第十章六个海龟式系统读数，以及只做多历史回测（胜率、R 乘数、期望值、CAGR、最大衰落、MAR）；附原版法则与成功海龟四原则 |
-| 报告中心 | 市场复盘 / 选股报告 / 产业链 / 财报研读 / 海龟分析自动写入 SQLite 并导出 Markdown；`arc:Markdown` 直接渲染标题、表格、引用与风险提示；支持单条删除、顶部「全部删除」（弹出确认对话框，同时清理数据库记录与 `reports` 目录里的 Markdown） |
-| AI 投研 | 用一句中文描述想法，AI（或本地规则）把它拆成行业、涨跌幅、PE、市值、RSI、均线等节点；生成结果与历史保存到 SQLite，一键载入脑图继续修改、运行 |
-| Python 脚本 | 发布版自带 CPython 与 tushare / akshare / pandas，目标机无需安装 Python；配置 Tushare Token 后行情、选股、海龟日线全部优先走 Tushare Pro（2000 积分接口 daily_basic / moneyflow 可用），并把可复用行情缓存到 `数据目录\cache`；对照 `requirements.txt` 可视化显示已安装 / 可更新 / 缺失的库，可一键安装或更新；列出内置与自定义脚本，运行日志实时滚动 |
-| 明暗主题 | 深色 / 浅色 / 跟随系统；8 套 Arc 强调色；标题栏 `ThemeSwitcher` 一点全局换肤，选择写回 `config.json` |
-| 本地化数据 | 启动时自动创建仓库根 / exe 旁的 `data\` 目录：SQLite、配置、`tushare.json`、报告、财报原件、脚本、行情缓存、日志全部在里面；设置页可查看占用并一键清理缓存 |
-| 演示数据 | Python 未就绪、上游限流或断网时优先展示上次缓存的行情，再回退到内置演示数据，所有页面仍可完整操作，来源会明确标注 |
-
-界面全部由 TKCode.Arc 组件搭成：`ArcWindow` / `TitleBar` / `Sidebar` 做外壳，`MetricCard`、`LineChart`、`DonutChart`、`SankeyFlow`、`DataGrid`、`WorkflowCanvas`、`Markdown`、`Input`、`Select`、`Switch`、`Badge`、`SegmentedControl`、`SettingsPage` 做内容。所有列表都使用虚拟化容器（`ListBox` + `VirtualizingStackPanel` 或 `arc:DataGrid`），不再使用非虚拟化的 `ItemsRepeater`。颜色、圆角、字号只走 ArcDesign 令牌，不硬编码色值。
-
 ## 快速开始
-
-需要 Windows 10/11 与 .NET 10 SDK。
 
 ```powershell
 dotnet build StockNext.slnx -c Debug
@@ -37,9 +12,9 @@ dotnet run --project src/StockNext
 首次启动会：
 
 1. 在数据目录创建 `data\` 文件夹（开发模式为仓库根 `data\`，发布版为 exe 同目录 `data\`）与 SQLite 数据库；
-2. 在 `data\` 下建立 `reports\`、`filings\`、`scripts\`、`cache\`、`logs\` 等子目录，并写一份 `README.txt` 说明每个文件 / 文件夹的用途；
-3. 把内置 Python 脚本复制到 `data\scripts\`；
-4. 优先使用发布目录里的 `python`（内置 CPython），没有时再探测本机 Python；都没有时以演示数据运行，界面完全可用。
+2. 在 `data\` 下建立 `reports\`、`filings\`、`cache\`、`logs\` 等子目录，并写一份 `README.txt` 说明每个文件 / 文件夹的用途；
+3. Python 脚本不再复制到 `data\scripts\`：统一从程序目录的 `scripts\` 运行（源码在仓库根目录 `scripts\`，构建 / 发布时复制到输出目录）；
+4. 优先使用发布目录里的 `python`（内置 CPython），没有时再探测本机 Python；都没有时界面提示「Python 未就绪」，不会回退演示数据。
 
 ### 接入 Tushare Pro（推荐）
 
@@ -50,10 +25,10 @@ dotnet run --project src/StockNext
 
 配置后：
 
-- 行情快照优先用 `tushare daily + daily_basic + stock_basic` 拼全市场，指数走势用 `index_daily`，主力净流入用 `moneyflow`（2000 积分接口）；
+- 行情快照用 `tushare daily + daily_basic + stock_basic` 拼全市场，再用**腾讯实时行情**覆盖价格、涨跌、成交额、换手率、量比、PE/PB 与市值（盘中读数不再是上一交易日收盘）；腾讯不可用时保留 Tushare 日线快照。指数走势用 `index_daily` 并在末尾并入腾讯的当日指数实时点，指数读数 / 涨跌幅取腾讯实时行情；主力净流入用 `moneyflow`（2000 积分接口）；
 - 条件选股 / 策略工作台的日线指标、海龟法则的前复权日线优先用 `ts.pro_bar`；
-- 当日行情会缓存到 `data\cache\tushare_spot_YYYYMMDD.csv`，同一天重复刷新直接读本地缓存；C# 侧最近一次成功的市场快照也会写到 `data\cache\market_snapshot.json`，断网或接口限流时优先展示缓存；
-- Tushare 不可用时自动回退 akshare / tkshare 免费接口，再失败才回退演示数据。
+- 当日行情会缓存到 `data\cache\tushare_spot_YYYYMMDD.csv`（仅作日线底表），同一天重复刷新读本地日线缓存后再叠加腾讯实时行情；不再保存 / 使用 `market_snapshot.json` 历史行情回退；
+- 未配置 Tushare Token 或 Tushare 不可用时，自动改用**新浪实时行情**（全市场分页，不经过东财 push2 限流）与腾讯实时指数，再回退 akshare / tkshare；全部不可用时直接提示失败原因，不回退演示数据。`build/pack.ps1` 每次打包会把仓库 `data\config.json` 与 `data\tushare.json` 带入 `dist\...\data\`（分发前请删除这两个含 Token 的文件）。
 
 ### 接入实时行情
 
@@ -64,7 +39,7 @@ dotnet run --project src/StockNext
 1. 在「Python 脚本」页点「准备 / 修复 Python 依赖」：创建 `数据目录\python\.venv` 并安装依赖；
 2. 让系统 PATH 里能直接运行 `python`（仅开发模式需要；发布版自带运行时）。
 
-状态变为「就绪」后，回到市场总览刷新，或运行选股/产业链；数据来源会从「内置演示数据」切到「Python 实时行情」。
+状态变为「就绪」后，回到市场总览刷新，或运行选股/产业链；数据来源会从「未就绪」切到「实时」。
 
 > 打包脚本会把 `%AppData%\StockNext\python\Lib\site-packages` 复制进发布目录的 `python/`，再写入 `._pth` 启用 site-packages。先运行一次 `StockNext.exe --setup-python` 准备好依赖，再执行 `build/pack.ps1` 即可得到完全自包含的发布目录。
 
@@ -72,7 +47,7 @@ dotnet run --project src/StockNext
 >
 > 关于 pythonnet：Python.NET 依赖运行时动态生成程序集，官方不支持 Native AOT。本项目因此选择「内置 CPython embeddable + 子进程 JSON 桥」——同样不依赖目标机安装 Python，同时保留 AOT 发布。
 >
-> akshare 的东财接口有访问频率限制；被限流时脚本会返回错误信封，界面静默回退演示数据并在状态栏说明，不会卡住。
+> akshare 的东财接口有访问频率限制；被限流时脚本会返回错误信封，界面在状态栏说明失败原因并保留空结果（不回退演示数据），不会卡住。
 
 ### 打包发行版
 
@@ -92,15 +67,17 @@ dotnet run --project src/StockNext
 
 ## 界面一览
 
-左侧可折叠导航：**市场总览 / 条件选股 / 策略工作台 / AI 投研 / 板块图谱 / 财报研读 / 海龟法则 / 报告中心 / Python 脚本 / 设置**，底部状态显示当前数据来源、Python 状态与版本号。
+左侧可折叠导航：**市场总览 / 条件选股 / 策略工作台 / AI 投研 / 板块图谱 / 资金流向 / 财报研读 / 海龟法则 / 个股档案 / 报告中心 / Python 脚本 / 设置**，底部状态显示当前数据来源、Python 状态与版本号。
 
 - **市场总览**：4 张 KPI 卡（指数、成交额、上涨占比、涨停家数）+ 90 日指数折线与板块净流入环图 + 强势板块 / 涨幅榜 / 跌幅榜三栏。
-- **条件选股**：三行过滤表单；结果表支持列排序、筛选、行选择、单元格编辑、撤销与 CSV / Excel 导出。右上角「生成报告」把当前结果写成 Markdown。
+- **条件选股**：过滤表单可「收起条件 / 展开条件」，收起后结果表占满剩余高度；结果表支持列排序、筛选、行选择、单元格编辑、撤销与 CSV / Excel 导出。右上角「生成报告」把当前结果写成 Markdown。可叠加形态条件：距历史高点回撤 ≥ %、历史分位 ≤ %、当前连涨 / 连跌 ≥ n 天、横盘 ≥ n 天，以及「近 n 年低位（年数 + 区间分位上限）」。
 - **策略工作台**：左侧节点调色板，中间画布，右侧检查器；上方选择/命名/保存/删除策略，底部是本次运行结果。节点会按画布顺序真正参与选股，运行后每个节点显示 Running → Done 与耗时。
-- **AI 投研**：多行想法输入 + 示例；生成后右侧显示策略解读与节点摘要，左下是持久化的历史想法；「载入策略工作台」把步骤变成可拖拽的脑图并保存为新策略。
+- **AI 投研**：页头可一键切换 DeepSeek API / CC Switch · OpenCode Go；左右两栏与左下历史区均可用 GridSplitter 拖动调整；生成后右侧显示策略解读与节点摘要，左下是持久化的历史想法；「载入策略工作台」把步骤变成可拖拽的脑图并保存为新策略。
 - **板块图谱**：左侧产业链列表；中间 Sankey 图 + 上中下游环节卡；右侧成分股表格。Sankey 的粒子与流向会自动跟随主题。
-- **财报研读**：左侧「本地 PDF / 巨潮资讯网下载」+ 已解析财报历史；右侧标题与结论徽章、4 张 KPI 卡（营收、归母净利润、毛利率、经营现金流）、四个页签（结论与信号 / 财务指标 / 报表提取 / 研报正文）。结论页按排除项、警示项、优质企业 5 条、正面观察、董事会要点、补充信息分组展示，每条都标注书中依据。
-- **海龟法则**：左侧代码、账户资金与历史分析；右侧 4 张 KPI 卡（最新收盘、N、1 个单位股数、系统1 突破价）、四个页签（交易方案 / 六大系统 / 历史回测 / 法则与原理）。回测页可切换系统1 / 系统2，显示 12 项统计、净值曲线与最近交易表。
+- **资金流向**：页头显示数据来源、数据时间与自动刷新状态；「交易时段自动刷新」开关默认开启（交易日 09:15–11:35 / 12:55–15:05 每 60 秒刷新，离开页面自动停止），也可「立即刷新」。总览为全市场流入 / 流出 / 净流入 / 主力净流入与净流入、净流出板块 TOP 10 条形图 + 板块资金流表；点击任一板块进入详情，显示该板块净流入 / 净流出前 N 名个股条形图与成分股表（同一套流入红 / 流出绿与金额显示）。「舆论与政策分析」页签：分析对象可为全市场或当前板块，抓取过去 7 天（含今天）宏观政策、市场与板块资讯，输出舆论情绪、宏观政策分析、市场主线与热点、资金面解读、风险提示与重点出处，每条出处和资讯都可「打开原文 ↗」跳转浏览器。
+- **财报研读**：左侧是「单财报研读 / 近 N 年环比」功能导航 +「已解析财报（抽屉）/ 财报原件目录」；切到单财报研读时下方显示本地 PDF 与巨潮下载，切到近 N 年环比时右面板显示年度趋势。已解析财报以右侧抽屉呈现，可按初筛评级（全部 / 通过初筛 / 需警惕 / 排除）筛选。右侧为标题与结论徽章、4 张 KPI 卡（营收、归母净利润、毛利率、经营现金流）、四个页签（结论与信号 / 财务指标 / 报表提取 / 研报正文）。结论页按排除项、警示项、优质企业 5 条、正面观察、董事会要点、补充信息分组展示，每条都标注书中依据。**近 N 年环比**不解析 PDF 也能用：可改股票代码与近 N 年（1–10），展示年复合指标卡、规则判断、4 张趋势/环比/盈利能力/现金流图表（可「弹出详细查看」放大）、规模与现金流、资产结构、盈利能力与质量三张表，每次计算自动生成一份「财报近 N 年环比」报告。
+- **海龟法则**：左侧代码与账户资金，左下是股票实时数据面板（最新收盘、N、1 个单位股数、系统1 突破价）；右侧全部留给四个页签（交易方案 / 六大系统 / 历史回测 / 法则与原理）。回测页可切换系统1 / 系统2，显示 12 项统计、净值曲线与最近交易表。每次分析都重新取数、不保存历史结果。
+- **个股档案**：左侧代码与形态阈值（连涨连跌 ≥ n 天、横盘 ≥ n 天与振幅、低位横盘 ≥ n 月与振幅、近 n 年低位）；右侧顶部是一行紧凑的关键数字条（最新收盘、历史最低收盘、历史最高收盘、历史收盘分位），把主要面积留给 F10 表格与区间数据；四个页签（F10 简况 / 高低点与区间 / 连涨连跌 / 横盘与低位）。F10 表格占满页签、结论放底部；「连涨连跌 / 横盘与低位」页签带**区间收盘曲线**，点击表格任一行切换区间，点「弹出查看」在居中小窗里放大查看曲线；「高低点与区间」含近 n 年股价低位表、最近 120 日收盘曲线与成交密集区表格，可导出 CSV / Excel 并自动生成「个股档案」报告。每次分析都重新取数、不保存历史档案。
 - **报告中心**：左侧虚拟化 `ListBox` 历史报告（跨重启保留，支持类型 / 关键词筛选），右侧 Markdown 正文；支持「导出 Markdown」、单条「删除」、顶部「全部删除」（弹出 Arc 确认对话框，同时清理数据库记录与 `reports` 目录里的 Markdown 导出文件）；报告同时自动写到 `数据目录\reports`。
 - **Python 脚本**：环境卡片（解释器、路径、状态徽章）、`requirements.txt` 依赖对照（已安装 / 可更新 / 缺失，可一键安装或更新）+ 脚本列表 + 右侧实时输出。
 - **设置**：外观（主题 / 强调色 / 紧凑密度）、数据源（Tushare Token + 连接与积分测试）、AI 接口、Python 依赖自动安装、数据目录统计（数据库 / 报告 / 财报 / 缓存 / 日志占用）与目录入口、一键清理缓存。
@@ -115,90 +92,58 @@ dotnet run --project src/StockNext
 
 支持的节点类型：
 
-| Kind | 作用 | 参数 |
-| --- | --- | --- |
-| `universe` | 股票池（当前为全部 A 股） | — |
-| `sector` | 行业过滤（实时模式按东财行业成分股） | `sector` |
-| `price` | 价格区间 | `min` / `max` |
-| `change` | 涨跌幅区间 | `min` / `max` |
-| `pe` | 动态市盈率 | `min` / `max` |
-| `cap` | 总市值（亿元） | `min` / `max` |
-| `turnover` | 换手率下限 | `min` |
-| `volume` | 量比下限 | `min` |
-| `rsi` | RSI(14) 区间 | `min` / `max` |
-| `ma` | 20 日均线 | `mode` = `above` / `below` |
-| `keyword` | 名称或代码包含 | `keyword` |
-| `sort` | 排序字段 | `key` = `change` / `turnover` / `cap` / `pe` / `volume`，`desc` = `true` / `false` |
-| `report` | 输出报告（不参与过滤） | — |
+| Kind         | 作用                                 | 参数                                                                                                 |
+| ------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `universe` | 股票池（当前为全部 A 股）            | —                                                                                                   |
+| `sector`   | 行业过滤（实时模式按东财行业成分股） | `sector`                                                                                           |
+| `price`    | 价格区间                             | `min` / `max`                                                                                    |
+| `change`   | 涨跌幅区间                           | `min` / `max`                                                                                    |
+| `pe`       | 动态市盈率                           | `min` / `max`                                                                                    |
+| `cap`      | 总市值（亿元）                       | `min` / `max`                                                                                    |
+| `turnover` | 换手率下限                           | `min`                                                                                              |
+| `volume`   | 量比下限                             | `min`                                                                                              |
+| `rsi`      | RSI(14) 区间                         | `min` / `max`                                                                                    |
+| `ma`       | 20 日均线                            | `mode` = `above` / `below`                                                                     |
+| `drawdown` | 距历史高点回撤                       | `min`（%）                                                                                         |
+| `lowpos`   | 历史区间分位（0 最低 / 100 最高）    | `max`（%）                                                                                         |
+| `streak`   | 当前连续上涨 / 下跌                  | `mode` = `up` / `down`，`min` = 天数                                                         |
+| `flat`     | 近期横盘（收盘振幅 ≤ 阈值）         | `days` = 最少天数，`amp` = 最大振幅（%）                                                         |
+| `lowbase`  | 低位横盘（低位 + 窄幅 + 持续数月）   | `months` = 最少月数，`amp` = 最大振幅（%）                                                       |
+| `newhigh`  | 创 N 日新高 / 新低                   | `days` = 统计天数，`mode` = `high` / `low`                                                   |
+| `yearlow`  | 近 n 年股价低位                      | `years` = 年数，`pct` = 区间分位上限（%）                                                        |
+| `keyword`  | 名称或代码包含                       | `keyword`                                                                                          |
+| `sort`     | 排序字段                             | `key` = `change` / `turnover` / `cap` / `pe` / `volume`，`desc` = `true` / `false` |
+| `report`   | 输出报告（不参与过滤）               | —                                                                                                   |
 
-实时模式下，RSI / 均线只对排序后的前 120 只取历史数据，避免全市场逐只请求导致超时；演示模式直接使用预生成指标。
+实时模式下，RSI / 均线 / 回撤 / 分位 / 连续涨跌 / 横盘 / 低位横盘 / 新高新低 / 近 n 年低位需要历史日线，只对排序后的前 120 只取数据，避免全市场逐只请求导致超时；取不到历史数据的标的在技术类条件中按通过处理（不误杀）；演示模式直接使用内置演示日线。工作台右上角「低位横盘示例」可一键装入「历史低分位 → 低位横盘 → 连涨确认 → 排序 → 报告」示例策略。
 
 ## AI 投研怎么用
 
-1. 在「设置 → AI 接口」填 OpenAI 兼容的 Base URL、API Key 与模型（DeepSeek / 通义 / 中转站都可）；
-2. 打开「AI 投研」，用一句话描述想法，或点示例；
+1. 在「设置 → AI 接口」选择接口并填写配置：DeepSeek（OpenAI 兼容 `/chat/completions`）或 CC Switch · OpenCode Go（Anthropic Messages `/v1/messages`，默认 `http://127.0.0.1:15721`；Key 留空自动读取本机 `~/.claude/settings.json` 的 `ANTHROPIC_AUTH_TOKEN`），点「测试 AI 接口」可验证；
+2. 打开「AI 投研」，在页头切换接口（DeepSeek API / CC Switch · OpenCode Go），用一句话描述想法，或点示例；
 3. 点「生成策略」：模型返回结构化节点，右侧显示策略解读，左下保存一条历史记录；
 4. 点「载入策略工作台」：步骤变成可拖拽的脑图并保存为新策略，可继续加节点、改参数、运行选股、生成报告；
 5. 想法变化时再生成一次即可；历史记录保留每一次提示词、解释与节点结构，随时找回。
 
 没有配置 Key 时，本地规则解析会接管：识别行业、涨跌幅、PE、市值、换手率、量比、RSI、均线、价格、关键词等常见表达，同样生成可运行策略并保存历史。
 
-## 财报研读怎么用
-
-1. **本地财报**：点「选择 PDF…」或粘贴路径（文字型年报 / 半年报 / 季报 PDF），点「解析这份财报」；
-2. **巨潮网下载**：输入 6 位 A 股代码 →「查询财报」列出 2015 年以来的年度 / 半年度 / 季度报告 → 点某一条的「下载并解析」；PDF 原件保存到 `数据目录\filings`；
-3. 解析完成后，结果整份写入 `filings` 表（含 `analysis_json`），同时生成「财报研读」报告进入报告中心并导出 Markdown；左侧「已解析财报」可随时回看或删除。
-
-按《手把手教你读财报》提取与检查的内容：
-
-| 书中章节 | 提取 / 检查的项目 |
-|---|---|
-| 第一章 审计意见与重要提示 | 审计意见类型（标准无保留 / 带强调事项段 / 保留 / 否定 / 无法表示）、会计师事务所、审计报告日期；重要提示三项问答（资金占用、违规担保、半数以上董事无法保证）；利润分配预案（每 10 股派息、现金分红合计、占归母净利润比例） |
-| 第二章 资产负债表 | 货币资金、交易性金融资产、应收票据 / 应收账款 / 应收款项融资 / 其他应收款 / 预付款项、存货、长期应收款、固定资产、在建工程、工程物资、无形资产、商誉、长期待摊费用、递延所得税资产、有息负债各科目、应付账款 / 应付票据、股本、归母净资产、未分配利润等全表提取；检查有息负债率、货币资金 / 有息负债、货币资金与短期债务匹配、存贷双高、流动比率与速动比率、生产资产占比与轻重模式、应收类资产占比、其他应收款、预付款项、存货增速 vs 营业成本增速、在建工程、商誉、长期待摊费用、非主业资产占比 |
-| 第三章 利润表 | 营业总收入、营业收入、营业成本、税金及附加、销售 / 管理 / 研发 / 财务费用、其他收益、投资收益、公允价值变动、减值损失、营业利润、营业外收支、利润总额、所得税、净利润、归母净利润、少数股东损益、每股收益；检查毛利率、费用率与费用占毛利润、营业利润率、营业外收支依赖度、非经常性损益占比 |
-| 第四章 现金流量表 | 销售商品、提供劳务收到的现金、购买商品支付的现金、支付给职工的现金、支付税费、经营 / 投资 / 筹资现金流净额、购建长期资产支付的现金、处置长期资产收回的现金、分配股利 / 利润或偿付利息支付的现金、现金及现金等价物净增加额与期末余额，以及补充资料里的折旧摊销合计；检查经营现金流正负与折旧摊销覆盖、净利润含金量、销售收现比、八种现金流肖像（妖精 / 老母鸡 / 蛮牛 / 奶牛 / 骗吃骗喝 / 混吃等死 / 赌徒 / 大出血）、优质企业 5 组数据、自由现金流、投资流入是否靠变卖家当、经营现金流是否依赖占用供应商资金 |
-| 第五章 综合指标 | ROE（全面 / 归母 / 财报加权）、ROA、毛利率、净利率、费用率、营业利润率、成长性（营收 / 归母净利润 / 扣非 / 经营现金流）、应收账款周转率、存货周转率、固定资产周转率、总资产周转率，以及净利率 × 总资产周转率 × 权益乘数的杜邦分解 |
-| 第六章 附注 / 第七章 董事会报告 | 前五名客户集中度、研发投入与占营收比例、员工总数与人均薪酬（应付职工薪酬变动 + 支付给职工的现金）、可能面对的风险与经营计划原文摘录 |
-| 第八章 欺诈与反欺诈 | 存货周转率下降 + 毛利率上升（书中视为明显造假信号）、应收账款增速显著快于营收、大额资产 / 信用减值损失（洗大澡）、审计意见非标、重要提示异常等 |
-
-结论只用于「排除企业」：出现任一排除级信号或综合分低于 55 判为「排除」，非排除但警示较多判为「需警惕」，否则为「通过初筛」；**不是买入评级**。所有金额在提取时统一换算为元（支持原表单位 元 / 千元 / 万元 / 百万元 / 亿元），库内保存原始元值，界面与报告按亿元展示。
-
-## 海龟交易法则怎么用
-
-1. 打开「海龟法则」，输入 6 位 A 股代码与账户资金（默认 1,000,000 元）；
-2. 点「海龟法则分析」：拉取前复权日线（优先东财 `stock_zh_a_hist_em`，限流时自动改用腾讯 `stock_zh_a_hist_tx`；Python 未就绪或均失败时回退到内置演示日线并标注「演示数据」）；
-3. 结果保存到 `turtle_analyses` 表并生成「海龟分析」报告；左侧历史记录可回看 / 删除。
-
-分析内容与书中规则的对应：
-
-- **N 与头寸单位**：N = 真实波动幅度的 20 日 Wilder 均值（首次取 20 日简单平均，之后 `N = (19 × 前日 N + 当日 TR) ÷ 20`）；1 个 N 的价格变动 = 账户净值的 1%，1 个单位股数 = 账户 1% ÷ N（按 100 股向下取整）；每条结论都给出股数、市值与 2N 风险金额；
-- **系统1（短期）**：20 日突破入市、10 日反向突破退出；若上一次突破为盈利性突破，当前 20 日突破信号被忽略，改等 55 日保障性突破；
-- **系统2（长期）**：55 日突破入市、20 日反向突破退出，所有 55 日突破都有效；
-- **加仓与止损**：突破建第 1 个单位，之后每上涨 0.5N 加 1 个单位，最多 4 个单位；加仓后全部头寸止损上移到最新单位 − 2N；报告同时列出「双重损失」备选（0.5N 止损、回到原入市价重建）的原文说明；
-- **当前状态**：用完整历史回放到最新交易日，给出两个系统当前是空仓还是持有 N 个单位、入市价、统一止损、退出线，以及下一交易日的向上触发价 / 向下突破参考价；
-- **分批建仓计划**：按当前触发价列出第 1～4 单位的触发价、加仓后统一止损、每单位股数、市值与 2N 风险；
-- **第十章六个海龟式系统**：ATR 通道突破（350 日均线 ± 7ATR / − 3ATR）、布林格突破（350 日均线 ± 2.5 倍标准差）、唐奇安趋势（20/10 + 350/25 EMA 过滤 + 2ATR 止损）、定时退出唐奇安趋势（80 天后退出）、双重移动均线（100/350）、三重移动均线（150/250/350），给出每个系统当前信号与读数；
-- **历史回测**：系统1 / 系统2 分别给出交易次数、胜率、平均盈利 / 亏损 R、盈亏比、期望值（R）、盈利因子、累计收益、年化 CAGR、最大衰落、MAR、平均持有天数、净值曲线与最近 30 笔交易；
-- **市场状态**：按近 60 个交易日涨跌幅绝对值 ≥ 8% 判为有趋势、年化波动率 ≥ 35%（或 N/股价 ≥ 2.5%）判为高波动，区分「稳定平静 / 稳定波动 / 平静的趋势 / 波动的趋势」（书第二章，趋势跟踪偏好平静的趋势）；
-- **法则与原理**：完整交易系统六问题、头寸限制（单市场 4 / 高度关联 6 / 松散关联 10 / 单方向 12）、止损与退出、买强卖弱、账户规模调整、优势比率与 MAR、八种认知偏差、成功海龟四原则等原文摘录。
-
-回测口径：只做多（A 股不能做空，空头突破仅作趋势参考）；每单位风险为建仓时净值的 1%（1N），最多 4 单位；初始止损 2N 并随加仓上移；系统1 的「上次突破盈亏」按上一笔已平仓交易是否盈利判定；权益曲线以 100 为初始净值逐日盯市计算；不计佣金、印花税与滑点。机械规则只提供概率与纪律，不预测未来，也不构成投资建议。
-
 ## 板块上下游
 
-内置 6 条产业链，结构文件在 `src/StockNext.Data/scripts/sector_chains.json`，包含每个环节的行业名、环节说明与流向权重。界面用 `SankeyFlow` 展示三个层级：
+内置 8 条产业链（半导体、新能源车、AI 算力、光伏、医药、白酒消费、机器人、军工），结构文件在仓库根目录 `scripts/sector_chains.json`，包含每个环节的行业名、环节说明与流向权重。界面用 `SankeyFlow` 展示三个层级：
 
 - 上游：资源、设备、材料；
 - 中游：制造、集成、关键技术；
 - 下游：终端需求与应用场景。
 
-实时模式下会按环节行业名拉取东财行业成分股（取涨幅前若干只）；拉不到时保留结构并回退演示成分股。点击「生成产业链报告」会把结构、成分股与观察要点写成 Markdown。
+实时模式下会按环节行业名拉取东财行业成分股；拉不到时保留产业链结构并显示空成分股与失败原因（不回退演示成分股）。点击「生成产业链报告」会把结构、成分股与观察要点写成 Markdown。
 
 ## 报告
 
 - 市场复盘：指数、成交额、涨跌家数、涨停跌停、趋势读数、强势板块、涨跌幅榜、结论与风险提示；
 - 选股报告：筛选条件、命中表、行业分布、重点观察与风险提示；
-- 产业链报告：上下游结构、各环节说明、成分股表现与观察要点。
+- 产业链报告：上下游结构、各环节说明、成分股表现与观察要点；
+- 财报近 N 年环比报告：数据来源与区间、规则判断、规模与现金流逐年环比、资产结构逐年环比、盈利能力与质量、N 年累计与年复合增长率（CAGR）及口径说明；
+- 个股档案报告：F10 简况、历史高低点与当前位置、区间表现与波动、连续上涨 / 下跌区间、横盘区间、低位横盘区间、成交密集区与计算口径。
 
 报告写入 SQLite 的 `reports` 表，同时导出到 `数据目录\reports\<标题>-<时间戳>.md`，可直接用 Obsidian / VS Code / Typora 打开。
 
@@ -206,42 +151,46 @@ dotnet run --project src/StockNext
 
 程序启动时自动创建本地数据目录：**从源码运行**为仓库根 `data\`；**发布版**为 exe 同目录 `data\`；exe 旁有 `portable.txt` 时也是 `exe\data`；只有目录不可写（例如装在 Program Files）才回退 `%AppData%\StockNext`。
 
-| 路径 | 内容 |
-| --- | --- |
-| `README.txt` | 首次创建时生成的目录说明 |
-| `config.json` | 主题、强调色、数据模式、Tushare Token、AI 接口等设置 |
-| `tushare.json` | Tushare Pro Token 独立记录（与 `config.json` 同步读写） |
-| `stocknext.db` | 策略、报告、运行记录、自选股、AI 想法、财报提取结果（`filings`）、海龟分析（`turtle_analyses`）（SQLite） |
-| `python\` | Python 虚拟环境（开发模式使用；发布版使用 exe 旁的 `python\`） |
-| `scripts\` | 内置 + 自定义脚本；内置脚本随程序版本更新，自定义脚本不会被覆盖 |
-| `reports\` | 导出的 Markdown 报告 |
-| `filings\` | 从巨潮网下载 / 导入的财报 PDF 原件 |
-| `cache\` | `market_snapshot.json` 最近一次成功行情快照、`tushare_spot_*.csv` / `tushare_hist_*.csv` 本地缓存；可随时在设置页清理 |
-| `logs\app.log` | 启动、数据库、Python、Tushare 测试、页面跳转与异常的诊断日志 |
+| 路径             | 内容                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `README.txt`   | 首次创建时生成的目录说明                                                                                                            |
+| `config.json`  | 主题、强调色、Tushare Token、AI 接口等设置                                                                                          |
+| `tushare.json` | Tushare Pro Token 独立记录（与 `config.json` 同步读写）                                                                           |
+| `stocknext.db` | 策略、报告、运行记录、自选股、AI 想法、财报提取结果（`filings`）（SQLite）；海龟 / 个股档案的历史结果不再保存，旧表记录启动时清空 |
+| `python\`      | Python 虚拟环境（开发模式使用；发布版使用 exe 旁的 `python\`）                                                                    |
+| `cache\`       | `tushare_spot_*.csv` / `tushare_hist_*.csv` 等 Python 本地数据缓存（不含历史分析结果）；可随时在设置页清理                      |
+| `filings\`     | 从巨潮网下载 / 导入的财报 PDF 原件                                                                                                  |
+| `reports\`     | 导出的 Markdown 报告                                                                                                                |
+| `logs\app.log` | 启动、数据库、Python、Tushare 测试、页面跳转与异常的诊断日志                                                                        |
 
 ## 配置文件
 
 `config.json` 所有字段都可留空用默认值：
 
-| 字段 | 默认 | 说明 |
-| --- | --- | --- |
-| `theme` | `dark` | `dark` / `light` / `system`（启动时解析系统主题） |
-| `accent` | `green` | `green` / `neutral` / `violet` / `blue` / `amber` / `orange` / `coral` / `rose` |
-| `compact` | `true` | Arc 紧凑密度 |
-| `autoSetupPython` | `false` | 启动时自动创建虚拟环境并装依赖 |
-| `dataMode` | `auto` | `auto` / `demo` / `tkshare`（强制实时） |
-| `tushareToken` | 空 | Tushare Pro Token；同时写入 `tushare.json`，配置后优先走 Tushare |
-| `refreshSeconds` | `30` | 自动刷新间隔，0 关闭 |
-| `universe` | `all` | `all` / `sh` / `sz` / `cyb` / `kcb` |
-| `lastStrategyId` | 空 | 最近打开的策略 |
-| `aiBaseUrl` | `https://api.deepseek.com/v1` | OpenAI 兼容根地址，自动补 `/chat/completions` |
-| `aiApiKey` | 空 | Bearer Key；为空时 AI 投研走本地规则 |
-| `aiModel` | `deepseek-chat` | 模型名 |
+| 字段                | 默认                            | 说明                                                                                            |
+| ------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `theme`           | `dark`                        | `dark` / `light` / `system`（启动时解析系统主题）                                         |
+| `accent`          | `green`                       | `green` / `neutral` / `violet` / `blue` / `amber` / `orange` / `coral` / `rose` |
+| `compact`         | `true`                        | Arc 紧凑密度                                                                                    |
+| `autoSetupPython` | `false`                       | 启动时自动创建虚拟环境并装依赖                                                                  |
+| `dataMode`        | `auto`                        | 旧版兼容字段，已忽略：现在始终使用实时数据，不再有演示模式                                      |
+| `tushareToken`    | 空                              | Tushare Pro Token；同时写入 `tushare.json`，配置后优先走 Tushare                              |
+| `refreshSeconds`  | `30`                          | 自动刷新间隔，0 关闭                                                                            |
+| `universe`        | `all`                         | `all` / `sh` / `sz` / `cyb` / `kcb`                                                   |
+| `lastStrategyId`  | 空                              | 最近打开的策略                                                                                  |
+| `aiProvider`      | `deepseek`                    | `deepseek`（OpenAI 兼容）或 `ccswitch`（CC Switch 转接 OpenCode Go，Anthropic Messages）    |
+| `aiBaseUrl`       | `https://api.deepseek.com/v1` | DeepSeek 根地址，自动补 `/chat/completions`                                                   |
+| `aiApiKey`        | 空                              | DeepSeek Key；为空时走本地规则                                                                  |
+| `aiModel`         | `deepseek-chat`               | DeepSeek 模型名                                                                                 |
+| `ccSwitchBaseUrl` | `http://127.0.0.1:15721`      | CC Switch 本机代理地址，自动补 `/v1/messages`                                                 |
+| `ccSwitchModel`   | `deepseek-v4.1-flash`         | OpenCode Go 模型                                                                                |
+| `ccSwitchApiKey`  | 空                              | 留空时自动读取本机 `~/.claude/settings.json` 的 `ANTHROPIC_AUTH_TOKEN`                      |
 
 ## 命令行
 
 ```powershell
-StockNext.exe --page reports        # 启动后直达页面：dashboard/screener/strategy/sector/ai/filing/turtle/reports/scripts/settings
+StockNext.exe --page reports        # 启动后直达页面：dashboard/screener/strategy/sector/ai/filing/turtle/profile/reports/scripts/settings
+StockNext.exe --ai-test             # 测试当前 AI 接口（可加 --ai-provider ccswitch|deepseek 临时覆盖，不写盘）
 StockNext.exe --report              # 生成一份市场复盘并打开报告页
 StockNext.exe --run-strategy        # 载入示例策略、运行选股并生成报告（冒烟测试）
 StockNext.exe --save-strategy       # 保存示例策略，验证脑图 -> JSON -> SQLite 往返
@@ -250,7 +199,11 @@ StockNext.exe --ai "半导体里放量上涨、RSI 40-70 的股票"          # �
 StockNext.exe --ai "低估值银行股，市值500亿以上" --ai-apply       # 生成并直接载入策略工作台
 StockNext.exe --filing "D:\docs\贵州茅台2025年年度报告.pdf"       # 解析本地财报 PDF、入库并生成财报研读报告
 StockNext.exe --cninfo 600519 --cninfo-download                  # 查询巨潮网并下载首份年度报告解析（冒烟测试）
+StockNext.exe --filing-yoy 600519 --years 5                     # 拉取年度财报数据计算近 5 年环比并生成报告（冒烟测试）
+StockNext.exe --fund-flow --fund-analyze                           # 拉取资金流向并跑一次舆论与政策分析（冒烟测试）
+StockNext.exe --market-news                                       # 抓取过去一周资讯并记录条数（冒烟测试）
 StockNext.exe --turtle 600519 --capital 1000000 --page turtle    # 按海龟交易法则分析并打开海龟法则页
+StockNext.exe --profile 600519      # 个股档案：F10 简况 + 历史高低点 / 连涨连跌 / 横盘 / 低位横盘并入库、生成报告
 StockNext.exe --tushare-test        # 读取本地 Tushare token，测试 trade_cal 与 daily_basic（2000 积分接口）
 StockNext.exe --reports-clear       # 清空全部报告（数据库 + reports 目录），验证「全部删除」
 StockNext.exe --reports-delete <id> # 删除指定 id 的报告（数据库 + 对应 Markdown），验证单条删除
@@ -266,20 +219,24 @@ StockNext.exe --reports-delete <id> # 删除指定 id 的报告（数据库 + �
 {"ok": true, "message": "", "data": { ... }}
 ```
 
-`data` 的结构与 C# 的 `MarketSnapshot` / `ScreenResult` / `SectorChain` 一一对应（camelCase）。C# 侧从 stdout 最后一行开始向前找 JSON，解析失败、超时或 `ok=false` 都会回退演示数据。
+`data` 的结构与 C# 的 `MarketSnapshot` / `ScreenResult` / `SectorChain` 一一对应（camelCase）。C# 侧从 stdout 最后一行开始向前找 JSON，解析失败、超时或 `ok=false` 时返回 `Source=unavailable` 与失败原因（界面显示提示与空结果，不回退演示数据）。
 
-自定义脚本可以完全忽略这个约定——它会被当作普通 Python 程序运行，stdout/stderr 实时显示在脚本页；只要把 `.py` 放进 `数据目录\scripts` 并点击「刷新」即可。
+自定义脚本可以完全忽略这个约定——它会被当作普通 Python 程序运行，stdout/stderr 实时显示在脚本页；只要把 `.py` 放进程序目录的 `scripts\`（发布版为 `exe\scripts\`，开发模式为输出目录 `scripts\`）并点击「刷新」即可。
 
 内置脚本：
 
-| 脚本 | 作用 |
-| --- | --- |
-| `market_snapshot.py` | 指数、涨跌家数、成交额、强势板块、涨跌榜 |
-| `stock_screen.py` | 按策略步骤过滤全市场，输出命中个股 |
-| `sector_chain.py` | 输出指定产业链的结构与成分股表现 |
-| `turtle_history.py` | 拉取个股前复权日线 OHLC（东财 / 腾讯接口回退），供海龟交易法则引擎使用 |
-| `_arc_common.py` | JSON 信封、tkshare/akshare 选择、RSI 与通用工具 |
-| `sector_chains.json` | 产业链结构数据 |
+| 脚本                   | 作用                                                                                                                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `market_snapshot.py` | 指数、涨跌家数、成交额、强势板块、涨跌榜                                                                                                                                                                       |
+| `stock_screen.py`    | 按策略步骤过滤全市场，输出命中个股                                                                                                                                                                             |
+| `sector_chain.py`    | 输出指定产业链的结构与成分股表现                                                                                                                                                                               |
+| `turtle_history.py`  | 拉取个股前复权日线 OHLC（Tushare → 东财 / 腾讯回退），供海龟交易法则与个股档案引擎使用                                                                                                                        |
+| `stock_profile.py`   | 拉取个股 F10 简况（Tushare `stock_basic` / `daily_basic` / `stock_company`，回退 akshare），不做本地缓存，每次重新拉取                                                                                   |
+| `filing_yoy.py`      | 拉取个股最近 N+1 个年度（12-31）财报数据（Tushare `income` / `balancesheet` / `cashflow` / `fina_indicator`，回退新浪财经财务摘要），供财报研读的 N 年环比使用                                         |
+| `fund_flow.py`       | 全市场个股资金流（新浪财经 `MoneyFlow.ssl_bkzj_ssggzj`，盘中实时）按 Tushare 行业聚合为板块资金流；行业分类来自 Tushare `stock_basic`（本地缓存 7 天），失败时回退 Tushare `moneyflow`（最近交易日盘后） |
+| `market_news.py`     | 过去一周（含今天）财经舆论 / 宏观政策 / 板块新闻：新浪财经滚动新闻 + 东方财富搜索（默认 7 天，可带关注板块），每条带原文链接、来源、摘要与分类                                                                 |
+| `_arc_common.py`     | JSON 信封、tkshare/akshare 选择、RSI 与通用工具                                                                                                                                                                |
+| `sector_chains.json` | 产业链结构数据                                                                                                                                                                                                 |
 
 ## 工程结构
 
@@ -290,15 +247,28 @@ Directory.Packages.props     # 中央包管理
 Directory.Build.targets      # AOT 时整体保留本项目程序集
 build/pack.ps1               # 一键 AOT/JIT 打包 + 内置 Python + 便携版 + zip
 build/make-logo.ps1          # 生成 Assets/stocknext.png / .ico
+scripts/                     # Python 行情脚本（仓库根目录，随项目版本管理；构建时复制到输出目录 scripts\，发布版为 exe\scripts）
+  _arc_common.py             # JSON 信封、实时行情 / 腾讯 / 新浪 / Tushare 适配、RSI 等通用工具
+  market_snapshot.py         # 市场总览快照（指数、涨跌家数、成交额、板块、涨跌榜）
+  stock_screen.py            # 条件选股与形态选股
+  sector_chain.py            # 产业链结构与实时成分股
+  turtle_history.py          # 个股前复权日线
+  stock_profile.py           # 个股 F10 简况
+  filing_yoy.py              # 年度财报数据（近 N 年环比）
+  fund_flow.py               # 板块与个股资金流向
+  market_news.py             # 过去一周资讯与宏观政策
+  sector_chains.json         # 产业链结构定义
+  requirements.txt           # Python 依赖
 src/
-  StockNext.Data/            # 行情门面、演示数据、Python 进程桥、AI 策略服务、报告渲染、JSON source-gen
-    scripts/                 # 内置 Python 脚本（随发布目录分发）
+  StockNext.Data/            # 行情门面、实时数据校验、Python 进程桥、AI 策略服务、报告渲染、JSON source-gen
   StockNext.Storage/         # config.json、SQLite 仓储、便携路径
   StockNext/                 # Avalonia 应用：外壳、页面、ViewModel、主题、样式
-    ViewModels/Pages/        # 总览 / 选股 / 策略 / AI / 板块 / 报告 / 脚本 / 设置
+    ViewModels/Pages/        # 总览 / 选股 / 策略 / AI / 板块 / 报告 / 脚本 / 设置 / 财报 / 海龟 / 个股档案
     Views/                   # 每个页面的 axaml + code-behind
     Theming/StockPalette.cs  # ArcDesign 令牌与强调色
 ```
+
+> `data\` 是运行时数据目录（已 gitignore）；`docs\` 与从素材生成的读书笔记（放在 `data\cache\knowledge\`，可随时清理重建）不属于工程项目内容。
 
 数据流：
 
@@ -330,18 +300,3 @@ dotnet publish src/StockNext/StockNext.csproj -c Release -r win-x64 --self-conta
 ```
 
 AOT 需要 Visual Studio 的「使用 C++ 的桌面开发」工具链（MSVC 链接器 + Windows SDK）。`pack.ps1` 会自己在 `C:\`、`D:\` 下查找 MSVC 与 Windows SDK 并挂好 `PATH` / `LIB` / `INCLUDE`，装在非默认盘也能直接跑。
-
-带内置 Python 时发布目录约 289 MB（4913 个文件，其中 `python` 约 165 MB），zip 约 106 MB；加 `-NoPythonEmbed` 则约 124 MB、14 个文件。
-
-## 已知限制
-
-- 行情与选股依赖第三方数据源（东财 / akshare / tkshare），接口限流、字段变更或网络不可达时会回退演示数据；界面始终标注来源。
-- 产业链的上下游关系来自内置结构文件，是研究框架而非官方分类；可自行编辑 `sector_chains.json` 扩展。
-- 报告与选股结果只做规则筛选，不构成投资建议；交易前请复核公告、财报、复权口径与仓位风险。
-- 自动刷新间隔已写入配置，当前版本主要靠手动「刷新」按钮与页面重新进入触发。
-- 财报研读只支持文字型 PDF（扫描图片版无法提取文字，需先 OCR）；提取依赖版式规则，个别公司特殊版式可能漏项，关键数字请对照 PDF 原表与报告中的「报表提取」页签；规则检查是排除法初筛，不构成投资建议。
-- 海龟法则的日线接口依赖东财 / 腾讯公开接口，限流或网络不可达时会回退内置演示日线并明确标注；回测不含交易成本，A 股只能做多，与书中期货双向交易不同；历史回测结果不代表未来收益。
-
-## License
-
-MIT
