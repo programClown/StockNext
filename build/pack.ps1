@@ -218,6 +218,15 @@ Get-Process -Name 'StockNext' -ErrorAction SilentlyContinue | ForEach-Object {
     Start-Sleep -Milliseconds 500
 }
 
+$oldDistData = Join-Path $publishDir 'data'
+$legacyConfig = @{}
+foreach ($cfgName in 'config.json', 'tushare.json') {
+    $oldCfg = Join-Path $oldDistData $cfgName
+    if (Test-Path -LiteralPath $oldCfg) {
+        $legacyConfig[$cfgName] = Get-Content -LiteralPath $oldCfg -Raw -Encoding UTF8
+    }
+}
+
 Step '清理上一次的产物'
 if (Test-Path -LiteralPath $publishDir) { Remove-Item -LiteralPath $publishDir -Recurse -Force }
 New-Item -ItemType Directory -Path $publishDir -Force | Out-Null
@@ -281,14 +290,32 @@ if ($Portable) {
     $lines = @(
         'StockNext 便携版',
         '',
-        '数据（config.json / stocknext.db / scripts / reports / filings）默认就保存在本目录的 data\ 下（便携版同样如此）。',
+        '数据（config.json / stocknext.db / reports / filings）默认就保存在本目录的 data\ 下（便携版同样如此）。',
         '把这个文件夹整体拷到别处（或 U 盘）就能继续用，策略与报告跟着走。',
         '删掉本文件后，发布版仍使用本目录 data\；仅在程序目录不可写时才回退 %AppData%\StockNext。'
     )
     [IO.File]::WriteAllText($marker, ($lines -join "`r`n"), (New-Object Text.UTF8Encoding $false))
-    New-Item -ItemType Directory -Path (Join-Path $publishDir 'data') -Force | Out-Null
     Write-Host '便携模式：portable.txt + data\' -ForegroundColor Green
 }
+
+# ---------- 数据目录：把本机配置 / Tushare Token 带入发布目录的 data\（每次重打包都保留）
+Step '初始化发布目录 data（带入本地配置与 Tushare Token）'
+$distData = Join-Path $publishDir 'data'
+New-Item -ItemType Directory -Path $distData -Force | Out-Null
+$sourceData = Join-Path $root 'data'
+foreach ($cfgName in 'config.json', 'tushare.json') {
+    $rootCfg = Join-Path $sourceData $cfgName
+    $distCfg = Join-Path $distData $cfgName
+    if (Test-Path -LiteralPath $rootCfg) {
+        Copy-Item -LiteralPath $rootCfg -Destination $distCfg -Force
+        Write-Host "已带入本地配置：data\$cfgName（来自仓库 data\）"
+    }
+    elseif ($legacyConfig.ContainsKey($cfgName)) {
+        [IO.File]::WriteAllText($distCfg, [string]$legacyConfig[$cfgName], (New-Object Text.UTF8Encoding $false))
+        Write-Host "已保留本地配置：data\$cfgName（来自上一次发布目录）"
+    }
+}
+Write-Host '注意：dist 的 data\ 含本地 Tushare Token，分发给别人前请删除其中的 config.json / tushare.json。' -ForegroundColor Yellow
 
 
 # ---------- 体积与文件数 ----------

@@ -1,0 +1,826 @@
+<UserControl
+    d:DesignHeight="760"
+    d:DesignWidth="1200"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.ProfileView"
+    x:DataType="pages:ProfileViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:pages="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!--  页头  -->
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,16,26,8">
+            <StackPanel Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock
+                        Classes="title"
+                        Text="个股档案" />
+                    <arc:Badge
+                        Content="F10 简况 · 高低点 · 近 n 年低位 · 连涨连跌 · 横盘与低位横盘"
+                        Size="Small"
+                        Tone="Info"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock
+                    Classes="hint"
+                    MaxWidth="920"
+                    HorizontalAlignment="Left"
+                    Text="{Binding StatusText}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTip.Tip="{Binding StatusText}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="330,*"
+            ColumnSpacing="10"
+            Margin="26,0,26,20">
+
+            <!--  左：输入 + 历史  -->
+            <arc:ScrollArea Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="10">
+                    <Border
+                        Classes="card"
+                        Padding="14,12">
+                        <StackPanel Spacing="9">
+                            <TextBlock
+                                Classes="section"
+                                Text="输入一只 A 股，生成 F10 与走势形态档案" />
+                            <arc:Input
+                                Label="股票代码"
+                                Placeholder="如 600519"
+                                Text="{Binding Code, Mode=TwoWay}" />
+                            <Grid
+                                ColumnDefinitions="*,*"
+                                ColumnSpacing="8"
+                                RowDefinitions="Auto,Auto,Auto"
+                                RowSpacing="8">
+                                <arc:Input
+                                    Label="连涨 / 连跌 ≥ n 天"
+                                    Placeholder="3"
+                                    Text="{Binding StreakDaysText, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Column="1"
+                                    Label="横盘 ≥ n 天"
+                                    Placeholder="10"
+                                    Text="{Binding FlatDaysText, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Row="1"
+                                    Label="横盘最大振幅 %"
+                                    Placeholder="5"
+                                    Text="{Binding FlatAmpText, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Label="低位横盘 ≥ n 月"
+                                    Placeholder="6"
+                                    Text="{Binding LowBaseMonthsText, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Row="2"
+                                    Label="低位横盘振幅 %"
+                                    Placeholder="20"
+                                    Text="{Binding LowBaseAmpText, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Label="近 n 年股价低位"
+                                    Placeholder="3"
+                                    Text="{Binding NearYearsText, Mode=TwoWay}" />
+                            </Grid>
+                            <arc:Button
+                                Classes="accent"
+                                Command="{Binding AnalyzeCommand}"
+                                Content="生成个股档案"
+                                HorizontalAlignment="Stretch"
+                                IsLoading="{Binding IsBusy}" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="收盘价逐日比较算连涨 / 连跌；连续交易日振幅 ≤ 阈值算横盘；持续 ≥ n 个月且处于历史低分位算低位横盘。每次分析重新取实时数据。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </arc:ScrollArea>
+
+            <!--  右：结果  -->
+            <Border
+                Classes="card"
+                Grid.Column="1">
+                <Grid>
+                    <arc:EmptyState
+                        Description="输入股票代码后显示 F10 简况、高低点、近 n 年低位、连涨连跌、横盘与低位横盘。"
+                        IsVisible="{Binding !HasAnalysis}"
+                        Title="等待一只股票" />
+
+                    <Grid
+                        IsVisible="{Binding HasAnalysis}"
+                        RowDefinitions="Auto,Auto,Auto,*">
+
+                        <!--  标题  -->
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="16,10,16,6">
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    FontSize="15"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="{Binding HeaderTitle}" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding HeaderSubtitle}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding HeaderSubtitle}" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Top">
+                                <arc:Badge
+                                    Content="{Binding SourceText}"
+                                    Size="Small"
+                                    Tone="Neutral" />
+                                <arc:Badge
+                                    Content="{Binding VerdictText}"
+                                    Size="Small"
+                                    Tone="{Binding VerdictTone}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!--  紧凑的关键数字条：把主要面积留给 F10 与区间数据  -->
+                        <Grid
+                            Grid.Row="1"
+                            ColumnDefinitions="*,*,*,*"
+                            ColumnSpacing="8"
+                            Margin="16,0,16,6">
+                            <Border
+                                Classes="panel"
+                                Padding="10,6">
+                                <StackPanel Spacing="1">
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="最新收盘" />
+                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                        <TextBlock
+                                            FontSize="17"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding CloseValueText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Margin="0,4,0,0"
+                                            Text="元" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="{Binding CloseContext}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Grid.Column="1"
+                                Classes="panel"
+                                Padding="10,6">
+                                <StackPanel Spacing="1">
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="历史最低收盘" />
+                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                        <TextBlock
+                                            FontSize="17"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding LowValueText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Margin="0,4,0,0"
+                                            Text="元" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="{Binding LowContext}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Grid.Column="2"
+                                Classes="panel"
+                                Padding="10,6">
+                                <StackPanel Spacing="1">
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="历史最高收盘" />
+                                    <StackPanel Orientation="Horizontal" Spacing="3">
+                                        <TextBlock
+                                            FontSize="17"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding HighValueText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Margin="0,4,0,0"
+                                            Text="元" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="{Binding HighContext}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Grid.Column="3"
+                                Classes="panel"
+                                Padding="10,6">
+                                <StackPanel Spacing="1">
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="历史收盘分位" />
+                                    <TextBlock
+                                        FontSize="17"
+                                        FontWeight="Bold"
+                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                        Text="{Binding PercentileText}" />
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="{Binding PercentileContext}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <arc:SegmentedControl
+                            Grid.Row="2"
+                            HorizontalAlignment="Left"
+                            Margin="16,0,16,4"
+                            SelectedValue="{Binding ActiveTab, Mode=TwoWay}">
+                            <arc:SegmentedOption Label="F10 简况" Value="f10" />
+                            <arc:SegmentedOption Label="高低点与区间" Value="extremes" />
+                            <arc:SegmentedOption Label="连涨连跌" Value="streaks" />
+                            <arc:SegmentedOption Label="横盘与低位" Value="flat" />
+                        </arc:SegmentedControl>
+
+                        <!--  F10 简况：表格占满主要区域，结论放在底部  -->
+                        <Grid
+                            Grid.Row="3"
+                            IsVisible="{Binding IsF10Tab}"
+                            Margin="16,4,16,12"
+                            RowDefinitions="*,Auto">
+                            <arc:DataGrid
+                                Density="Compact"
+                                ExportFileName="stocknext-profile-f10"
+                                ExportFormats="All"
+                                ItemsSource="{Binding FactRows}"
+                                Label="F10 简况">
+                                <arc:DataGridColumn
+                                    Header="项目"
+                                    Key="label"
+                                    Width="180" />
+                                <arc:DataGridColumn
+                                    Header="内容"
+                                    Key="value"
+                                    Width="600" />
+                            </arc:DataGrid>
+                            <Border
+                                Grid.Row="1"
+                                Classes="panel"
+                                Margin="0,8,0,0"
+                                Padding="12,8">
+                                <StackPanel Spacing="3">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="档案结论（规则描述历史位置，不是买入评级）" />
+                                    <TextBlock
+                                        Classes="body"
+                                        Text="{Binding SummaryText}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!--  高低点与区间  -->
+                        <arc:ScrollArea
+                            Grid.Row="3"
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding IsExtremeTab}">
+                            <StackPanel
+                                Margin="16,4,16,16"
+                                Spacing="10">
+                                <TextBlock
+                                    Classes="section"
+                                    Text="历史极值、区间表现与波动" />
+                                <arc:DataGrid
+                                    Density="Compact"
+                                    ExportFileName="stocknext-profile-stats"
+                                    ExportFormats="All"
+                                    ItemsSource="{Binding StatRows}"
+                                    Label="区间表现与波动"
+                                    MaxViewportHeight="260">
+                                    <arc:DataGridColumn
+                                        Header="指标"
+                                        Key="label"
+                                        Width="190" />
+                                    <arc:DataGridColumn
+                                        Header="数值"
+                                        Key="value"
+                                        Width="230" />
+                                    <arc:DataGridColumn
+                                        Header="备注"
+                                        Key="note"
+                                        Width="300" />
+                                </arc:DataGrid>
+
+                                <TextBlock
+                                    Classes="section"
+                                    Text="近 n 年股价低位（近 1 / 3 / 5 年与自定义 n 年）" />
+                                <arc:DataGrid
+                                    Density="Compact"
+                                    ExportFileName="stocknext-profile-yearlow"
+                                    ExportFormats="All"
+                                    ItemsSource="{Binding YearLowRows}"
+                                    Label="近 n 年股价低位"
+                                    MaxViewportHeight="220">
+                                    <arc:DataGridColumn
+                                        Header="区间"
+                                        Key="label"
+                                        Width="120" />
+                                    <arc:DataGridColumn
+                                        Header="起始日"
+                                        Key="startDate"
+                                        Width="96" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="最低收盘"
+                                        Key="lowClose"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Header="最低日"
+                                        Key="lowDate"
+                                        Width="96" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="盘中最低"
+                                        Key="lowPrice"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="最高收盘"
+                                        Key="highClose"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="当前分位%"
+                                        Key="percentile"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="距最低%"
+                                        Key="fromLow"
+                                        Type="Number"
+                                        Width="84" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="距最高%"
+                                        Key="fromHigh"
+                                        Type="Number"
+                                        Width="84" />
+                                    <arc:DataGridColumn
+                                        Header="是否低位"
+                                        Key="zone"
+                                        Width="100" />
+                                </arc:DataGrid>
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="按自然年回看（最新交易日 − n 年）；分位 ≤ 20% 标为低位；历史不足时按全部可用日线计算。"
+                                    TextWrapping="Wrap" />
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="12,10">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="近 120 个交易日收盘走势（前复权）" />
+                                        <arc:LineChart
+                                            CategoryLabel="日期"
+                                            ItemsSource="{Binding PricePoints}"
+                                            Label="收盘价"
+                                            PlotHeight="180"
+                                            ShowLegend="False" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock
+                                    Classes="section"
+                                    Text="成交密集区（关键价位）" />
+                                <arc:DataGrid
+                                    Density="Compact"
+                                    ExportFileName="stocknext-profile-levels"
+                                    ExportFormats="All"
+                                    ItemsSource="{Binding LevelRows}"
+                                    Label="成交密集区"
+                                    MaxViewportHeight="180">
+                                    <arc:DataGridColumn
+                                        Header="价格区间（元）"
+                                        Key="range"
+                                        Width="150" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="中枢"
+                                        Key="center"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="成交量占比%"
+                                        Key="share"
+                                        Type="Number"
+                                        Width="104" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="距中枢%"
+                                        Key="distance"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Header="角色"
+                                        Key="role"
+                                        Width="110" />
+                                </arc:DataGrid>
+                                <TextBlock
+                                    Classes="hint"
+                                    IsVisible="{Binding !HasLevels}"
+                                    Text="数据不足，未计算成交密集区。"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="成交密集区按典型价（高 + 低 + 收）÷ 3 把成交量分到 24 个价格档，取成交量最大的 3 个不相邻档位；位于现价下方的档位记为支撑，上方的记为压力。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </arc:ScrollArea>
+
+                        <!--  连涨连跌：区间曲线 + 表格  -->
+                        <Grid
+                            Grid.Row="3"
+                            IsVisible="{Binding IsStreakTab}"
+                            Margin="16,4,16,12"
+                            RowDefinitions="Auto,Auto,*">
+
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding StreakHint}"
+                                TextWrapping="Wrap" />
+
+                            <Border
+                                Grid.Row="1"
+                                Classes="panel"
+                                Margin="0,8,0,8"
+                                Padding="12,8">
+                                <Grid RowDefinitions="Auto,Auto,Auto">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="{Binding IntervalChartTitle}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <arc:Button
+                                            Grid.Column="1"
+                                            Command="{Binding OpenChartPopupCommand}"
+                                            Content="弹出查看"
+                                            IsEnabled="{Binding HasIntervalChart}"
+                                            Size="Small"
+                                            Variant="Secondary" />
+                                    </Grid>
+                                    <arc:LineChart
+                                        Grid.Row="1"
+                                        Margin="0,4,0,0"
+                                        CategoryLabel="日期"
+                                        ItemsSource="{Binding IntervalChartPoints}"
+                                        Label="收盘价"
+                                        PlotHeight="150"
+                                        ShowLegend="False" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Classes="hint"
+                                        Margin="0,4,0,0"
+                                        Text="{Binding IntervalChartSubtitle}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+
+                            <arc:DataGrid
+                                Grid.Row="2"
+                                x:Name="StreakGrid"
+                                Density="Compact"
+                                ExportFileName="stocknext-profile-streaks"
+                                ExportFormats="All"
+                                ItemsSource="{Binding StreakRows}"
+                                Label="连续上涨 / 下跌区间">
+                                <arc:DataGridColumn
+                                    Header="方向"
+                                    Key="kind"
+                                    Width="70" />
+                                <arc:DataGridColumn
+                                    Header="天数"
+                                    Key="days"
+                                    Width="70" />
+                                <arc:DataGridColumn
+                                    Header="起始日"
+                                    Key="startDate"
+                                    Width="104" />
+                                <arc:DataGridColumn
+                                    Header="结束日"
+                                    Key="endDate"
+                                    Width="104" />
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="起点价"
+                                    Key="startPrice"
+                                    Type="Number"
+                                    Width="86" />
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="终点价"
+                                    Key="endPrice"
+                                    Type="Number"
+                                    Width="86" />
+                                <arc:DataGridColumn
+                                    Decimals="1"
+                                    Header="区间涨跌%"
+                                    Key="change"
+                                    Type="Number"
+                                    Width="96">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule
+                                            Bold="True"
+                                            Condition="GreaterThan"
+                                            Tone="Danger"
+                                            Value="0" />
+                                        <arc:DataGridFormatRule
+                                            Bold="True"
+                                            Condition="LessThan"
+                                            Tone="Success"
+                                            Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                                <arc:DataGridColumn
+                                    Header="延续至今"
+                                    Key="current"
+                                    Width="90" />
+                            </arc:DataGrid>
+                        </Grid>
+
+                        <!--  横盘与低位横盘：区间曲线 + 低位横盘表 + 横盘表  -->
+                        <arc:ScrollArea
+                            Grid.Row="3"
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding IsFlatTab}">
+                            <StackPanel
+                                Margin="16,4,16,16"
+                                Spacing="10">
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="12,8">
+                                    <Grid RowDefinitions="Auto,Auto,Auto">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock
+                                                Classes="section"
+                                                Text="{Binding IntervalChartTitle}"
+                                                TextTrimming="CharacterEllipsis"
+                                                VerticalAlignment="Center" />
+                                            <arc:Button
+                                                Grid.Column="1"
+                                                Command="{Binding OpenChartPopupCommand}"
+                                                Content="弹出查看"
+                                                IsEnabled="{Binding HasIntervalChart}"
+                                                Size="Small"
+                                                Variant="Secondary" />
+                                        </Grid>
+                                        <arc:LineChart
+                                            Grid.Row="1"
+                                            Margin="0,4,0,0"
+                                            CategoryLabel="日期"
+                                            ItemsSource="{Binding IntervalChartPoints}"
+                                            Label="收盘价"
+                                            PlotHeight="150"
+                                            ShowLegend="False" />
+                                        <TextBlock
+                                            Grid.Row="2"
+                                            Classes="hint"
+                                            Margin="0,4,0,0"
+                                            Text="{Binding IntervalChartSubtitle}"
+                                            TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock
+                                    Classes="section"
+                                    Text="低位横盘（持续数月、振幅收窄、均价处于历史低分位）" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding LowBaseHint}"
+                                    TextWrapping="Wrap" />
+                                <arc:DataGrid
+                                    x:Name="LowBaseGrid"
+                                    Density="Compact"
+                                    ExportFileName="stocknext-profile-lowbase"
+                                    ExportFormats="All"
+                                    ItemsSource="{Binding LowBaseRows}"
+                                    Label="低位横盘区间"
+                                    MaxViewportHeight="200">
+                                    <arc:DataGridColumn
+                                        Header="起始日"
+                                        Key="startDate"
+                                        Width="100" />
+                                    <arc:DataGridColumn
+                                        Header="结束日"
+                                        Key="endDate"
+                                        Width="100" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="月数"
+                                        Key="months"
+                                        Type="Number"
+                                        Width="70" />
+                                    <arc:DataGridColumn
+                                        Header="交易日"
+                                        Key="days"
+                                        Width="70" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="区间最低"
+                                        Key="low"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="区间最高"
+                                        Key="high"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="均价"
+                                        Key="avg"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="振幅%"
+                                        Key="amp"
+                                        Type="Number"
+                                        Width="80" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="均价分位%"
+                                        Key="percentile"
+                                        Type="Number"
+                                        Width="94" />
+                                    <arc:DataGridColumn
+                                        Header="延续至今"
+                                        Key="current"
+                                        Width="90" />
+                                </arc:DataGrid>
+                                <TextBlock
+                                    Classes="hint"
+                                    IsVisible="{Binding !HasLowBases}"
+                                    Text="没有符合条件的区间。"
+                                    TextWrapping="Wrap" />
+
+                                <TextBlock
+                                    Classes="section"
+                                    Text="横盘区间（收盘价窄幅整理）" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding FlatHint}"
+                                    TextWrapping="Wrap" />
+                                <arc:DataGrid
+                                    x:Name="FlatGrid"
+                                    Density="Compact"
+                                    ExportFileName="stocknext-profile-flat"
+                                    ExportFormats="All"
+                                    ItemsSource="{Binding FlatRows}"
+                                    Label="横盘区间"
+                                    MaxViewportHeight="220">
+                                    <arc:DataGridColumn
+                                        Header="起始日"
+                                        Key="startDate"
+                                        Width="100" />
+                                    <arc:DataGridColumn
+                                        Header="结束日"
+                                        Key="endDate"
+                                        Width="100" />
+                                    <arc:DataGridColumn
+                                        Header="天数"
+                                        Key="days"
+                                        Width="70" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="最低收盘"
+                                        Key="low"
+                                        Type="Number"
+                                        Width="92" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="最高收盘"
+                                        Key="high"
+                                        Type="Number"
+                                        Width="92" />
+                                    <arc:DataGridColumn
+                                        Decimals="2"
+                                        Header="中枢"
+                                        Key="center"
+                                        Type="Number"
+                                        Width="90" />
+                                    <arc:DataGridColumn
+                                        Decimals="1"
+                                        Header="振幅%"
+                                        Key="amp"
+                                        Type="Number"
+                                        Width="78" />
+                                    <arc:DataGridColumn
+                                        Header="日均成交量"
+                                        Key="volume"
+                                        Width="110" />
+                                    <arc:DataGridColumn
+                                        Header="延续至今"
+                                        Key="current"
+                                        Width="90" />
+                                </arc:DataGrid>
+                                <TextBlock
+                                    Classes="hint"
+                                    IsVisible="{Binding !HasFlats}"
+                                    Text="没有符合条件的区间。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </arc:ScrollArea>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!--  弹出查看：区间曲线小窗（点「弹出查看」打开，关闭返回）  -->
+        <Border
+            Grid.RowSpan="2"
+            Background="{arc:ArcDesignTokenResource Scrim}"
+            IsVisible="{Binding IsChartPopupOpen}"
+            ZIndex="50">
+            <Border
+                Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                BorderThickness="1"
+                CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                Height="430"
+                HorizontalAlignment="Center"
+                Padding="18,14"
+                VerticalAlignment="Center"
+                Width="720">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="2">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="{Binding IntervalChartTitle}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="{Binding IntervalChartSubtitle}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <arc:Button
+                            Grid.Column="1"
+                            Command="{Binding CloseChartPopupCommand}"
+                            Content="关闭"
+                            Size="Small"
+                            Variant="Ghost"
+                            VerticalAlignment="Top" />
+                    </Grid>
+                    <arc:LineChart
+                        Grid.Row="1"
+                        Margin="0,10,0,6"
+                        CategoryLabel="日期"
+                        ItemsSource="{Binding IntervalChartPoints}"
+                        Label="收盘价"
+                        PlotHeight="280"
+                        ShowLegend="False" />
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

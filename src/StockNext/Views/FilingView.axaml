@@ -86,17 +86,6 @@
                     Text="{Binding StatusText}"
                     TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel
-                Grid.Column="1"
-                Orientation="Horizontal"
-                Spacing="8"
-                VerticalAlignment="Center">
-                <arc:Button
-                    Command="{Binding OpenFolderCommand}"
-                    Content="财报原件目录"
-                    Size="Small"
-                    Variant="Ghost" />
-            </StackPanel>
         </Grid>
 
         <Grid
@@ -105,10 +94,92 @@
             ColumnSpacing="10"
             Margin="26,0,26,26">
 
-            <!--  左：来源 + 历史  -->
-            <arc:ScrollArea Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="10">
+            <!--  左：功能导航（切换右面板）+ 上下文输入  -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,*">
+                <Border
+                    Classes="card"
+                    Padding="10">
+                    <StackPanel Spacing="3">
+                        <TextBlock
+                            Classes="section"
+                            Margin="6,4,6,6"
+                            Text="财报研读导航" />
+                        <arc:Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsFilingNavSelected}"
+                            Command="{Binding OpenFilingCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.BookOpen}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                    Size="14"
+                                    StrokeThickness="1.6" />
+                                <TextBlock Text="单财报研读" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                        <arc:Button
+                            Classes="nav"
+                            Classes.selected="{Binding IsYoyNavSelected}"
+                            Command="{Binding OpenYoyCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.ChartLine}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                    Size="14"
+                                    StrokeThickness="1.6" />
+                                <TextBlock Text="近 N 年环比" VerticalAlignment="Center" />
+                                <arc:Badge
+                                    Content="无需 PDF"
+                                    Size="Small"
+                                    Tone="Info"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
 
+                        <Border
+                            Height="1"
+                            Margin="4,6"
+                            Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
+                        <arc:Button Classes="nav" Command="{Binding OpenHistoryDrawerCommand}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.FileText}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                    Size="14"
+                                    StrokeThickness="1.6" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="已解析财报"
+                                    VerticalAlignment="Center" />
+                                <arc:Badge
+                                    Grid.Column="2"
+                                    Content="{Binding HistoryCountText}"
+                                    Size="Small"
+                                    Tone="Neutral"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </arc:Button>
+                        <arc:Button Classes="nav" Command="{Binding OpenFolderCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.FolderOpen}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                    Size="14"
+                                    StrokeThickness="1.6" />
+                                <TextBlock Text="财报原件目录" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </arc:Button>
+                    </StackPanel>
+                </Border>
+
+                <arc:ScrollArea
+                    Grid.Row="1"
+                    Margin="0,10,0,0"
+                    HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10">
+                        <!--  单财报研读：本地 PDF + 巨潮下载  -->
+                        <StackPanel IsVisible="{Binding IsFilingNavSelected}" Spacing="10">
                     <Border
                         Classes="card"
                         Padding="16,14">
@@ -137,7 +208,7 @@
                             </Grid>
                             <TextBlock
                                 Classes="hint"
-                                Text="支持文字型年报 / 半年报 / 季报 PDF。提取结果整份保存到 SQLite，并同步生成报告中心里的 Markdown 研报。"
+                                Text="支持文字型年报 / 半年报 / 季报 PDF，结果保存到 SQLite 并生成研报。"
                                 TextWrapping="Wrap" />
 
                             <Border
@@ -163,7 +234,7 @@
                             </Grid>
                             <TextBlock
                                 Classes="hint"
-                                Text="查询 www.cninfo.com.cn 的年度 / 半年度 / 季度报告；下载的 PDF 原件保存在数据目录 filings 下，再按同一套规则解析。"
+                                Text="查询巨潮资讯网的定期报告，PDF 保存到数据目录 filings 后解析。"
                                 TextWrapping="Wrap" />
 
                             <ListBox
@@ -211,82 +282,45 @@
                             </ListBox>
                         </StackPanel>
                     </Border>
-
-                    <Border
-                        Classes="card"
-                        Padding="10">
-                        <StackPanel Spacing="8">
-                            <TextBlock
-                                Classes="section"
-                                Margin="4,2,0,0"
-                                Text="已解析财报（保存于 SQLite）" />
-                            <arc:EmptyState
-                                Description="解析一份财报后，完整提取结果与结论会保存在本地数据库，随时可回看或删除。"
-                                IsVisible="{Binding !HasHistory}"
-                                Title="还没有记录" />
-                            <ListBox
-                                ItemsSource="{Binding History}"
-                                MaxHeight="380"
-                                SelectedItem="{Binding SelectedHistory, Mode=TwoWay}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="rows:FilingHistoryRow">
-                                        <StackPanel Spacing="5">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBlock
-                                                    Classes="body"
-                                                    FontWeight="Medium"
-                                                    Text="{Binding Title}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <arc:Badge
-                                                    Grid.Column="1"
-                                                    Content="{Binding VerdictText}"
-                                                    Size="Small"
-                                                    Tone="{Binding Tone}" />
-                                            </Grid>
-                                            <TextBlock
-                                                Classes="hint"
-                                                Text="{Binding Subtitle}"
-                                                TextTrimming="CharacterEllipsis" />
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBlock
-                                                    Classes="hint"
-                                                    Text="点击查看"
-                                                    VerticalAlignment="Center" />
-                                                <arc:Button
-                                                    Grid.Column="1"
-                                                    Command="{Binding $parent[UserControl].((vm:FilingViewModel)DataContext).DeleteHistoryCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    Content="删除"
-                                                    Size="Small"
-                                                    Variant="Ghost" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
-            </arc:ScrollArea>
+
+                        <!--  近 N 年环比：右面板为年度趋势主视图  -->
+                        <Border
+                            Classes="card"
+                            IsVisible="{Binding IsYoyNavSelected}"
+                            Padding="16,14">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="近 N 年年度环比"
+                                        VerticalAlignment="Center" />
+                                    <arc:Badge
+                                        Content="无需解析 PDF"
+                                        Size="Small"
+                                        Tone="Info" />
+                                </StackPanel>
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="输入 A 股代码，逐年对比近 1–10 年的营收、利润、现金流与盈利能力。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </arc:ScrollArea>
+            </Grid>
 
             <!--  右：分析结果  -->
             <Border
                 Classes="card"
                 Grid.Column="1">
-                <Grid>
-                    <arc:EmptyState
-                        Description="书中说：财报是用来排除企业的。左侧选择本地 PDF 或从巨潮网下载，这里会按书中的框架给出审计意见、重要提示、三张报表提取、财务指标、现金流量肖像、优质企业五条与舞弊信号。"
-                        IsVisible="{Binding !HasAnalysis}"
-                        Title="输入一份财报开始研读" />
+                <Grid RowDefinitions="Auto,Auto,Auto,*">
 
+                    <!--  标题与结论徽章  -->
                     <Grid
-                        IsVisible="{Binding HasAnalysis}"
-                        RowDefinitions="Auto,Auto,Auto,*">
-
-                        <!--  标题与结论徽章  -->
-                        <Grid
-                            ColumnDefinitions="*,Auto"
-                            Margin="18,14,18,8">
+                        ColumnDefinitions="*,Auto"
+                        IsVisible="{Binding ShowAnalysisChrome}"
+                        Margin="18,14,18,8">
                             <StackPanel Spacing="4">
                                 <TextBlock
                                     FontSize="16"
@@ -318,6 +352,7 @@
                         <!--  KPI  -->
                         <UniformGrid
                             Grid.Row="1"
+                            IsVisible="{Binding ShowAnalysisChrome}"
                             ColumnSpacing="10"
                             Columns="2"
                             Margin="18,2,18,8"
@@ -352,6 +387,7 @@
                         <arc:SegmentedControl
                             Grid.Row="2"
                             HorizontalAlignment="Left"
+                            IsVisible="{Binding ShowAnalysisChrome}"
                             Margin="18,0,18,6"
                             SelectedValue="{Binding ActiveTab, Mode=TwoWay}">
                             <arc:SegmentedOption Label="结论与信号" Value="conclusion" />
@@ -359,6 +395,12 @@
                             <arc:SegmentedOption Label="报表提取" Value="statements" />
                             <arc:SegmentedOption Label="研报正文" Value="report" />
                         </arc:SegmentedControl>
+
+                        <arc:EmptyState
+                            Grid.Row="3"
+                            Description="左侧选择「单财报研读」解析 PDF，或切到「近 N 年环比」查看年度趋势；已解析财报在抽屉里按评级查看。"
+                            IsVisible="{Binding ShowFilingEmpty}"
+                            Title="输入一份财报开始研读" />
 
                         <!--  结论  -->
                         <arc:ScrollArea
@@ -497,7 +539,7 @@
                             <TextBlock
                                 Classes="hint"
                                 Margin="18,4,18,6"
-                                Text="公式与解读对应《手把手教你读财报》第三～五章；数值由提取到的报表科目直接计算，缺失时显示“—”。"
+                                Text="公式与解读对应《手把手教你读财报》第三～五章；缺失显示“—”。"
                                 TextWrapping="Wrap" />
                             <arc:DataGrid
                                 Grid.Row="1"
@@ -578,6 +620,501 @@
                             </arc:DataGrid>
                         </Grid>
 
+                        <!--  近 N 年环比（独立主视图，不依赖是否已解析财报）  -->
+                        <Grid
+                            Grid.Row="3"
+                            IsVisible="{Binding IsYoyTab}"
+                            Margin="18,12,18,12"
+                            RowDefinitions="Auto,Auto,Auto,*">
+
+                            <!--  标题栏：返回 + 标题 + 详细查看  -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <arc:Button
+                                    Command="{Binding CloseYoyCommand}"
+                                    Content="← 返回单财报研读"
+                                    Size="Small"
+                                    Variant="Ghost"
+                                    VerticalAlignment="Center" />
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Spacing="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock
+                                            FontSize="16"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="财报近 N 年年度环比"
+                                            VerticalAlignment="Center" />
+                                        <arc:Badge
+                                            Content="年度趋势"
+                                            Size="Small"
+                                            Tone="Info"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Classes="hint"
+                                        Text="逐年对比营收、利润、现金流、资产结构与盈利能力；Tushare 优先，失败回退新浪。"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <arc:Button
+                                    Grid.Column="2"
+                                    Command="{Binding OpenYoyDetailCommand}"
+                                    Content="详细查看图表"
+                                    IsEnabled="{Binding HasYoy}"
+                                    Size="Small"
+                                    Variant="Secondary"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+
+                            <!--  查询栏  -->
+                            <Border
+                                Grid.Row="1"
+                                Classes="panel"
+                                Margin="0,10,0,0"
+                                Padding="12,10">
+                                <Grid
+                                    ColumnDefinitions="130,96,Auto,*"
+                                    ColumnSpacing="8">
+                                    <arc:Input
+                                        Label="股票代码"
+                                        Placeholder="如 600519"
+                                        Text="{Binding YoyCode, Mode=TwoWay}" />
+                                    <arc:Input
+                                        Grid.Column="1"
+                                        Label="近 N 年"
+                                        Placeholder="5"
+                                        Text="{Binding YoyYearsText, Mode=TwoWay}" />
+                                    <arc:Button
+                                        Grid.Column="2"
+                                        Classes="accent"
+                                        Command="{Binding AnalyzeYoyCommand}"
+                                        Content="计算 N 年环比"
+                                        IsEnabled="{Binding !IsYoyBusy}"
+                                        IsLoading="{Binding IsYoyBusy}"
+                                        VerticalAlignment="Bottom" />
+                                    <WrapPanel
+                                        Grid.Column="3"
+                                        HorizontalAlignment="Right"
+                                        ItemSpacing="6"
+                                        LineSpacing="6"
+                                        VerticalAlignment="Bottom">
+                                        <arc:Badge
+                                            Content="{Binding YoyRangeText}"
+                                            IsVisible="{Binding HasYoy}"
+                                            Size="Small"
+                                            Tone="Neutral" />
+                                        <arc:Badge
+                                            Content="{Binding YoySourceText}"
+                                            IsVisible="{Binding HasYoy}"
+                                            Size="Small"
+                                            Tone="Neutral" />
+                                        <arc:Badge
+                                            Content="{Binding YoyVerdictText}"
+                                            IsVisible="{Binding HasYoy}"
+                                            Size="Small"
+                                            Tone="{Binding YoyVerdictTone}" />
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock
+                                Grid.Row="2"
+                                Classes="hint"
+                                Margin="2,8,2,6"
+                                Text="{Binding YoyStatusText}"
+                                TextWrapping="Wrap" />
+
+                            <Grid
+                                Grid.Row="3"
+                                IsVisible="{Binding HasYoy}"
+                                RowDefinitions="Auto,*">
+                                <Border
+                                    Classes="panel"
+                                    Padding="12,10">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock
+                                            FontSize="14"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding YoyHeadline}"
+                                            TextWrapping="Wrap" />
+                                        <Grid
+                                            ColumnDefinitions="*,*,*"
+                                            ColumnSpacing="8">
+                                            <Border
+                                                Classes="panel"
+                                                Padding="10,6">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="营业总收入 · 年复合" />
+                                                    <TextBlock
+                                                        FontSize="17"
+                                                        FontWeight="Bold"
+                                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                        Text="{Binding YoyRevenueCagrText}" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding YoyRevenueContext}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border
+                                                Grid.Column="1"
+                                                Classes="panel"
+                                                Padding="10,6">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="归母净利润 · 年复合" />
+                                                    <TextBlock
+                                                        FontSize="17"
+                                                        FontWeight="Bold"
+                                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                        Text="{Binding YoyProfitCagrText}" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding YoyProfitContext}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border
+                                                Grid.Column="2"
+                                                Classes="panel"
+                                                Padding="10,6">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="经营现金流 · 年复合" />
+                                                    <TextBlock
+                                                        FontSize="17"
+                                                        FontWeight="Bold"
+                                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                        Text="{Binding YoyOcfCagrText}" />
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        Text="{Binding YoyOcfContext}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding YoySummary}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <arc:ScrollArea
+                                    Grid.Row="1"
+                                    Margin="0,8,0,0"
+                                    HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock
+                                                Classes="section"
+                                                Text="图表总览（按年度从早到晚）"
+                                                VerticalAlignment="Center" />
+                                            <arc:Button
+                                                Grid.Column="1"
+                                                Command="{Binding OpenYoyDetailCommand}"
+                                                Content="弹出详细查看"
+                                                Size="Small"
+                                                Variant="Secondary" />
+                                        </Grid>
+
+                                        <Grid
+                                            ColumnDefinitions="*,*"
+                                            ColumnSpacing="8"
+                                            RowSpacing="8">
+                                            <Border
+                                                Classes="panel"
+                                                Padding="12,8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock
+                                                        Classes="section"
+                                                        Text="营收与归母净利润（亿元）" />
+                                                    <arc:LineChart
+                                                        CategoryLabel="年度"
+                                                        IsVisible="{Binding HasYoyTrendChart}"
+                                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                                        Label="营收与归母净利润"
+                                                        PlotHeight="170"
+                                                        Unit="亿"
+                                                        ValueFormat="N2">
+                                                        <arc:LineChart.Series>
+                                                            <arc:ChartSeries
+                                                                Key="revenue"
+                                                                Name="营业总收入"
+                                                                Values="{Binding YoyRevenueValues}" />
+                                                            <arc:ChartSeries
+                                                                Key="profit"
+                                                                Name="归母净利润"
+                                                                Values="{Binding YoyProfitValues}" />
+                                                        </arc:LineChart.Series>
+                                                    </arc:LineChart>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        IsVisible="{Binding !HasYoyTrendChart}"
+                                                        Text="暂无营业收入 / 归母净利润数据。" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border
+                                                Grid.Column="1"
+                                                Classes="panel"
+                                                Padding="12,8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock
+                                                        Classes="section"
+                                                        Text="营收与归母净利润环比（%）" />
+                                                    <arc:LineChart
+                                                        CategoryLabel="年度"
+                                                        IsVisible="{Binding HasYoyGrowthChart}"
+                                                        ItemsSource="{Binding YoyGrowthCategoryPoints}"
+                                                        Label="营收与归母净利润环比"
+                                                        PlotHeight="170"
+                                                        Unit="%"
+                                                        ValueFormat="0.0">
+                                                        <arc:LineChart.Series>
+                                                            <arc:ChartSeries
+                                                                Key="revenueYoy"
+                                                                Name="营收环比"
+                                                                Values="{Binding YoyRevenueYoyValues}" />
+                                                            <arc:ChartSeries
+                                                                Key="profitYoy"
+                                                                Name="净利环比"
+                                                                Values="{Binding YoyProfitYoyValues}" />
+                                                        </arc:LineChart.Series>
+                                                    </arc:LineChart>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        IsVisible="{Binding !HasYoyGrowthChart}"
+                                                        Text="暂无可比年度，无法计算环比。" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border
+                                                Classes="panel"
+                                                Padding="12,8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock
+                                                        Classes="section"
+                                                        Text="盈利能力：毛利率 / 净利率 / ROE（%）" />
+                                                    <arc:LineChart
+                                                        CategoryLabel="年度"
+                                                        IsVisible="{Binding HasYoyMarginChart}"
+                                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                                        Label="盈利能力"
+                                                        PlotHeight="170"
+                                                        Unit="%"
+                                                        ValueFormat="0.0">
+                                                        <arc:LineChart.Series>
+                                                            <arc:ChartSeries
+                                                                Key="gross"
+                                                                Name="毛利率"
+                                                                Values="{Binding YoyGrossValues}" />
+                                                            <arc:ChartSeries
+                                                                Key="netMargin"
+                                                                Name="净利率"
+                                                                Values="{Binding YoyNetMarginValues}" />
+                                                            <arc:ChartSeries
+                                                                Key="roe"
+                                                                Name="ROE"
+                                                                Values="{Binding YoyRoeValues}" />
+                                                        </arc:LineChart.Series>
+                                                    </arc:LineChart>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        IsVisible="{Binding !HasYoyMarginChart}"
+                                                        Text="暂无盈利能力指标数据。" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border
+                                                Grid.Column="1"
+                                                Classes="panel"
+                                                Padding="12,8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock
+                                                        Classes="section"
+                                                        Text="经营现金流与归母净利润（亿元）" />
+                                                    <arc:LineChart
+                                                        CategoryLabel="年度"
+                                                        IsVisible="{Binding HasYoyCashChart}"
+                                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                                        Label="经营现金流与归母净利润"
+                                                        PlotHeight="170"
+                                                        Unit="亿"
+                                                        ValueFormat="N2">
+                                                        <arc:LineChart.Series>
+                                                            <arc:ChartSeries
+                                                                Key="ocf"
+                                                                Name="经营现金流净额"
+                                                                Values="{Binding YoyOcfValues}" />
+                                                            <arc:ChartSeries
+                                                                Key="profitCash"
+                                                                Name="归母净利润"
+                                                                Values="{Binding YoyProfitValues}" />
+                                                        </arc:LineChart.Series>
+                                                    </arc:LineChart>
+                                                    <TextBlock
+                                                        Classes="hint"
+                                                        IsVisible="{Binding !HasYoyCashChart}"
+                                                        Text="暂无经营现金流 / 归母净利润数据。" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="利润表与现金流逐年环比（金额单位：亿元）" />
+                                        <arc:DataGrid
+                                            Density="Compact"
+                                            ExportFileName="stocknext-filing-yoy-size"
+                                            ExportFormats="All"
+                                            ItemsSource="{Binding YoySizeRows}"
+                                            Label="财报近 N 年环比 · 利润与现金流"
+                                            MaxViewportHeight="230">
+                                            <arc:DataGridColumn
+                                                Header="年度"
+                                                Key="year"
+                                                Width="58" />
+                                            <arc:DataGridColumn
+                                                Header="营业总收入"
+                                                Key="revenue"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="营收环比"
+                                                Key="revenueYoy"
+                                                Width="80" />
+                                            <arc:DataGridColumn
+                                                Header="归母净利润"
+                                                Key="profit"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="净利环比"
+                                                Key="profitYoy"
+                                                Width="80" />
+                                            <arc:DataGridColumn
+                                                Header="扣非净利润"
+                                                Key="deducted"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="扣非环比"
+                                                Key="deductedYoy"
+                                                Width="80" />
+                                            <arc:DataGridColumn
+                                                Header="经营现金流"
+                                                Key="ocf"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="现金流环比"
+                                                Key="ocfYoy"
+                                                Width="86" />
+                                        </arc:DataGrid>
+
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="资产结构逐年环比（金额单位：亿元）" />
+                                        <arc:DataGrid
+                                            Density="Compact"
+                                            ExportFileName="stocknext-filing-yoy-balance"
+                                            ExportFormats="All"
+                                            ItemsSource="{Binding YoyBalanceRows}"
+                                            Label="财报近 N 年环比 · 资产结构"
+                                            MaxViewportHeight="200">
+                                            <arc:DataGridColumn
+                                                Header="年度"
+                                                Key="year"
+                                                Width="58" />
+                                            <arc:DataGridColumn
+                                                Header="总资产"
+                                                Key="assets"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="总资产环比"
+                                                Key="assetsYoy"
+                                                Width="88" />
+                                            <arc:DataGridColumn
+                                                Header="归母净资产"
+                                                Key="equity"
+                                                Width="78" />
+                                            <arc:DataGridColumn
+                                                Header="净资产环比"
+                                                Key="equityYoy"
+                                                Width="88" />
+                                            <arc:DataGridColumn
+                                                Header="货币资金"
+                                                Key="money"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="货币资金环比"
+                                                Key="moneyYoy"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="存货"
+                                                Key="inventory"
+                                                Width="96" />
+                                            <arc:DataGridColumn
+                                                Header="存货环比"
+                                                Key="inventoryYoy"
+                                                Width="86" />
+                                        </arc:DataGrid>
+
+                                        <TextBlock
+                                            Classes="section"
+                                            Text="盈利能力与质量" />
+                                        <arc:DataGrid
+                                            Density="Compact"
+                                            ExportFileName="stocknext-filing-yoy-quality"
+                                            ExportFormats="All"
+                                            ItemsSource="{Binding YoyQualityRows}"
+                                            Label="财报近 N 年环比 · 盈利能力与质量"
+                                            MaxViewportHeight="200">
+                                            <arc:DataGridColumn
+                                                Header="年度"
+                                                Key="year"
+                                                Width="58" />
+                                            <arc:DataGridColumn
+                                                Header="毛利率"
+                                                Key="gross"
+                                                Width="78" />
+                                            <arc:DataGridColumn
+                                                Header="毛利率变动（百分点）"
+                                                Key="grossChange"
+                                                Width="140" />
+                                            <arc:DataGridColumn
+                                                Header="净利率"
+                                                Key="netMargin"
+                                                Width="78" />
+                                            <arc:DataGridColumn
+                                                Header="ROE"
+                                                Key="roe"
+                                                Width="78" />
+                                            <arc:DataGridColumn
+                                                Header="资产负债率"
+                                                Key="debt"
+                                                Width="78" />
+                                            <arc:DataGridColumn
+                                                Header="经营现金流/净利润"
+                                                Key="quality"
+                                                Width="130" />
+                                            <arc:DataGridColumn
+                                                Header="每股收益（元）"
+                                                Key="eps"
+                                                Width="104" />
+                                        </arc:DataGrid>
+
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="口径：年度报告（12-31），环比 = 本年较上年变化率（上年为负按绝对值），年复合 = 区间首尾年化增速，金额单位亿元。数据来自 Tushare（失败回退新浪），请以年报原表为准；不构成投资建议。"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </arc:ScrollArea>
+                            </Grid>
+                        </Grid>
+
                         <!--  研报正文  -->
                         <arc:ScrollArea
                             Grid.Row="3"
@@ -587,9 +1124,343 @@
                                 Margin="18,4,18,18"
                                 Text="{Binding MarkdownText}" />
                         </arc:ScrollArea>
-                    </Grid>
                 </Grid>
             </Border>
         </Grid>
+
+        <!--  弹出查看：N 年环比详细图表（点「详细查看图表 / 弹出详细查看」打开）  -->
+        <Border
+            Grid.RowSpan="2"
+            Background="{arc:ArcDesignTokenResource Scrim}"
+            IsVisible="{Binding IsYoyDetailOpen}"
+            ZIndex="50">
+            <Border
+                Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                BorderBrush="{arc:ArcDesignTokenResource Border}"
+                BorderThickness="1"
+                CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                Height="780"
+                HorizontalAlignment="Center"
+                Padding="20,16"
+                VerticalAlignment="Center"
+                Width="980">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Spacing="3">
+                            <TextBlock
+                                FontSize="16"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="{Binding YoyHeadline}"
+                                TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <arc:Badge
+                                    Content="{Binding YoyRangeText}"
+                                    Size="Small"
+                                    Tone="Neutral" />
+                                <arc:Badge
+                                    Content="{Binding YoySourceText}"
+                                    Size="Small"
+                                    Tone="Neutral" />
+                                <arc:Badge
+                                    Content="{Binding YoyVerdictText}"
+                                    Size="Small"
+                                    Tone="{Binding YoyVerdictTone}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <arc:Button
+                            Grid.Column="1"
+                            Command="{Binding CloseYoyDetailCommand}"
+                            Content="关闭"
+                            Size="Small"
+                            Variant="Ghost"
+                            VerticalAlignment="Top" />
+                    </Grid>
+
+                    <arc:ScrollArea
+                        Grid.Row="1"
+                        Margin="0,12,0,8"
+                        HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10">
+                            <TextBlock
+                                Classes="body"
+                                Text="{Binding YoySummary}"
+                                TextWrapping="Wrap" />
+
+                            <Grid
+                                ColumnDefinitions="*,*,*"
+                                ColumnSpacing="8">
+                                <Border
+                                    Classes="panel"
+                                    Padding="10,6">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="营业总收入 · 年复合" />
+                                        <TextBlock
+                                            FontSize="18"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding YoyRevenueCagrText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding YoyRevenueContext}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border
+                                    Grid.Column="1"
+                                    Classes="panel"
+                                    Padding="10,6">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="归母净利润 · 年复合" />
+                                        <TextBlock
+                                            FontSize="18"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding YoyProfitCagrText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding YoyProfitContext}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border
+                                    Grid.Column="2"
+                                    Classes="panel"
+                                    Padding="10,6">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="经营现金流 · 年复合" />
+                                        <TextBlock
+                                            FontSize="18"
+                                            FontWeight="Bold"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                            Text="{Binding YoyOcfCagrText}" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding YoyOcfContext}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border
+                                Classes="panel"
+                                Padding="14,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="营收与归母净利润（亿元）" />
+                                    <arc:LineChart
+                                        CategoryLabel="年度"
+                                        IsVisible="{Binding HasYoyTrendChart}"
+                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                        Label="营收与归母净利润"
+                                        PlotHeight="230"
+                                        Unit="亿"
+                                        ValueFormat="N2">
+                                        <arc:LineChart.Series>
+                                            <arc:ChartSeries
+                                                Key="revenue"
+                                                Name="营业总收入"
+                                                Values="{Binding YoyRevenueValues}" />
+                                            <arc:ChartSeries
+                                                Key="profit"
+                                                Name="归母净利润"
+                                                Values="{Binding YoyProfitValues}" />
+                                        </arc:LineChart.Series>
+                                    </arc:LineChart>
+                                </StackPanel>
+                            </Border>
+
+                            <Border
+                                Classes="panel"
+                                Padding="14,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="营收与归母净利润环比（%）" />
+                                    <arc:LineChart
+                                        CategoryLabel="年度"
+                                        IsVisible="{Binding HasYoyGrowthChart}"
+                                        ItemsSource="{Binding YoyGrowthCategoryPoints}"
+                                        Label="营收与归母净利润环比"
+                                        PlotHeight="230"
+                                        Unit="%"
+                                        ValueFormat="0.0">
+                                        <arc:LineChart.Series>
+                                            <arc:ChartSeries
+                                                Key="revenueYoy"
+                                                Name="营收环比"
+                                                Values="{Binding YoyRevenueYoyValues}" />
+                                            <arc:ChartSeries
+                                                Key="profitYoy"
+                                                Name="净利环比"
+                                                Values="{Binding YoyProfitYoyValues}" />
+                                        </arc:LineChart.Series>
+                                    </arc:LineChart>
+                                </StackPanel>
+                            </Border>
+
+                            <Border
+                                Classes="panel"
+                                Padding="14,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="盈利能力：毛利率 / 净利率 / ROE（%）" />
+                                    <arc:LineChart
+                                        CategoryLabel="年度"
+                                        IsVisible="{Binding HasYoyMarginChart}"
+                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                        Label="盈利能力"
+                                        PlotHeight="230"
+                                        Unit="%"
+                                        ValueFormat="0.0">
+                                        <arc:LineChart.Series>
+                                            <arc:ChartSeries
+                                                Key="gross"
+                                                Name="毛利率"
+                                                Values="{Binding YoyGrossValues}" />
+                                            <arc:ChartSeries
+                                                Key="netMargin"
+                                                Name="净利率"
+                                                Values="{Binding YoyNetMarginValues}" />
+                                            <arc:ChartSeries
+                                                Key="roe"
+                                                Name="ROE"
+                                                Values="{Binding YoyRoeValues}" />
+                                        </arc:LineChart.Series>
+                                    </arc:LineChart>
+                                </StackPanel>
+                            </Border>
+
+                            <Border
+                                Classes="panel"
+                                Padding="14,10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        Classes="section"
+                                        Text="经营现金流与归母净利润（亿元）" />
+                                    <arc:LineChart
+                                        CategoryLabel="年度"
+                                        IsVisible="{Binding HasYoyCashChart}"
+                                        ItemsSource="{Binding YoyCategoryPoints}"
+                                        Label="经营现金流与归母净利润"
+                                        PlotHeight="230"
+                                        Unit="亿"
+                                        ValueFormat="N2">
+                                        <arc:LineChart.Series>
+                                            <arc:ChartSeries
+                                                Key="ocf"
+                                                Name="经营现金流净额"
+                                                Values="{Binding YoyOcfValues}" />
+                                            <arc:ChartSeries
+                                                Key="profitCash"
+                                                Name="归母净利润"
+                                                Values="{Binding YoyProfitValues}" />
+                                        </arc:LineChart.Series>
+                                    </arc:LineChart>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock
+                                Classes="hint"
+                                Text="口径：年度报告（12-31 报告期），环比 = 本年较上年的变化率（年度口径下与同比一致，上年为负时按绝对值计算）；年复合 = 区间首尾年度按年折算的复合增速；金额单位为亿元。图表按年度从早到晚排列，鼠标悬停或聚焦后用左右方向键可逐点读数，点击图例可隐藏 / 显示对应序列。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </arc:ScrollArea>
+
+                </Grid>
+            </Border>
+        </Border>
+
+        <!--  已解析财报抽屉（右侧滑出）：按初筛评级筛选，点击「查看」载入右面板  -->
+        <arc:Drawer
+            Description="按初筛评级筛选。"
+            IsOpen="{Binding IsHistoryDrawerOpen, Mode=TwoWay}"
+            PanelSize="460"
+            Side="Right"
+            Title="已解析财报">
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="section" Text="初筛评级" />
+                    <arc:SegmentedControl
+                        HorizontalAlignment="Left"
+                        SelectedValue="{Binding HistoryRatingFilter, Mode=TwoWay}">
+                        <arc:SegmentedOption Label="全部" Value="all" />
+                        <arc:SegmentedOption Label="通过初筛" Value="通过初筛" />
+                        <arc:SegmentedOption Label="需警惕" Value="需警惕" />
+                        <arc:SegmentedOption Label="排除" Value="排除" />
+                    </arc:SegmentedControl>
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <arc:EmptyState
+                        Description="解析后的财报会显示在这里。"
+                        IsVisible="{Binding !HasFilteredHistory}"
+                        Title="没有匹配的财报记录" />
+                    <ListBox
+                        ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                        ItemsSource="{Binding FilteredHistory}"
+                        MaxHeight="340"
+                        SelectionMode="Single">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="rows:FilingHistoryRow">
+                                <Border
+                                    Classes="row"
+                                    Margin="0,0,0,8">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock
+                                                Classes="body"
+                                                FontWeight="Medium"
+                                                Text="{Binding Title}"
+                                                TextWrapping="Wrap" />
+                                            <arc:Badge
+                                                Grid.Column="1"
+                                                Content="{Binding VerdictText}"
+                                                Size="Small"
+                                                Tone="{Binding Tone}"
+                                                VerticalAlignment="Top" />
+                                        </Grid>
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding Subtitle}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <arc:Button
+                                                Grid.Column="1"
+                                                Command="{Binding $parent[UserControl].((vm:FilingViewModel)DataContext).LoadFromDrawerCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="查看"
+                                                Size="Small"
+                                                Variant="Secondary" />
+                                            <arc:Button
+                                                Grid.Column="2"
+                                                Command="{Binding $parent[UserControl].((vm:FilingViewModel)DataContext).DeleteHistoryCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="删除"
+                                                Size="Small"
+                                                Variant="Ghost" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Grid>
+            <arc:Drawer.Actions>
+                <arc:Button
+                    Command="{Binding CloseHistoryDrawerCommand}"
+                    Content="关闭"
+                    Variant="Secondary" />
+            </arc:Drawer.Actions>
+        </arc:Drawer>
     </Grid>
 </UserControl>

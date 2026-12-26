@@ -31,20 +31,14 @@ public static class StoragePaths
     /// <summary>Python 虚拟环境（开发模式用；发布版自带 exe\python）。</summary>
     public static string PythonHome { get; } = Path.Combine(Root, "python");
 
-    /// <summary>用户脚本目录（内置脚本在程序目录 scripts，复制到这里后可自由修改）。</summary>
-    public static string Scripts { get; } = Path.Combine(Root, "scripts");
-
     /// <summary>导出的报告。</summary>
     public static string Reports { get; } = Path.Combine(Root, "reports");
 
     /// <summary>下载 / 导入的财报 PDF 原件。</summary>
     public static string Filings { get; } = Path.Combine(Root, "filings");
 
-    /// <summary>缓存目录（行情 / 财报解析 / Python 数据等可再生的中间数据）。</summary>
+    /// <summary>缓存目录（Python 行情 / Tushare 本地缓存等可再生的中间数据）。</summary>
     public static string Cache { get; } = Path.Combine(Root, "cache");
-
-    /// <summary>最近一次成功获取的市场快照：断网或接口限流时优先展示它，而不是直接退回演示数据。</summary>
-    public static string MarketCache { get; } = Path.Combine(Cache, "market_snapshot.json");
 
     public static bool IsPortable { get; } = Path.GetFullPath(Root)
         .StartsWith(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "data")), StringComparison.OrdinalIgnoreCase);
@@ -52,7 +46,6 @@ public static class StoragePaths
     public static void Ensure()
     {
         Directory.CreateDirectory(Root);
-        Directory.CreateDirectory(Scripts);
         Directory.CreateDirectory(Reports);
         Directory.CreateDirectory(Filings);
         Directory.CreateDirectory(Cache);
@@ -72,16 +65,16 @@ public static class StoragePaths
                 """
                 StockNext 本地数据目录（全部数据都保存在这里，可整体拷贝迁移）
 
-                stocknext.db    SQLite 数据库：策略、报告、运行记录、财报提取、海龟分析、AI 想法
+                stocknext.db    SQLite 数据库：策略、报告、运行记录、财报提取、AI 想法
                 config.json     应用设置：主题、强调色、数据源、AI 接口等
                 tushare.json    Tushare Pro Token 记录（与 config.json 同步读写）
                 reports\        导出的 Markdown 报告（报告中心里的每份报告都会同步写到这里）
                 filings\        下载 / 导入的财报 PDF 原件
-                scripts\        Python 行情脚本（内置脚本随程序更新，也可以放自己的 .py）
-                cache\          行情快照与 Tushare 本地缓存，可随时清理，下次刷新自动重建
+                cache\          Python 行情缓存（Tushare CSV 等），可随时清理，下次刷新自动重建
                 logs\           运行日志 app.log
                 python\         Python 虚拟环境（开发模式使用；发布版自带 exe\python）
 
+                全部使用实时数据（Tushare / akshare / 腾讯实时行情），不使用演示数据。
                 红涨绿跌：界面里的上涨用红色、下跌用绿色。
                 """);
         }

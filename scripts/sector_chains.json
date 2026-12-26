@@ -116,5 +116,49 @@
       { "source": "食品饮料", "target": "商超渠道", "value": 18 },
       { "source": "食品饮料", "target": "餐饮", "value": 14 }
     ]
+  },
+  {
+    "id": "robot",
+    "name": "机器人产业链",
+    "summary": "减速器、伺服与传感器决定本体成本与精度，控制器与灵巧手决定智能化，工业 / 服务 / 人形场景决定放量节奏。",
+    "tiers": [
+      { "title": "上游", "description": "核心零部件", "sectors": ["减速器", "伺服系统", "传感器"] },
+      { "title": "中游", "description": "控制与本体", "sectors": ["控制器", "机器人本体", "灵巧手"] },
+      { "title": "下游", "description": "应用场景", "sectors": ["工业机器人", "服务机器人", "人形机器人"] }
+    ],
+    "links": [
+      { "source": "减速器", "target": "机器人本体", "value": 32 },
+      { "source": "伺服系统", "target": "机器人本体", "value": 28 },
+      { "source": "传感器", "target": "控制器", "value": 16 },
+      { "source": "控制器", "target": "机器人本体", "value": 24 },
+      { "source": "控制器", "target": "人形机器人", "value": 14 },
+      { "source": "灵巧手", "target": "人形机器人", "value": 22 },
+      { "source": "机器人本体", "target": "工业机器人", "value": 34 },
+      { "source": "机器人本体", "target": "服务机器人", "value": 18 },
+      { "source": "机器人本体", "target": "人形机器人", "value": 16 }
+    ]
+  },
+  {
+    "id": "defense",
+    "name": "军工产业链",
+    "summary": "材料与电子元器件决定性能上限，发动机、导弹、雷达与无人机是核心中游，主机厂与军贸兑现订单。",
+    "tiers": [
+      { "title": "上游", "description": "材料与元器件", "sectors": ["军工材料", "军工电子", "卫星导航"] },
+      { "title": "中游", "description": "分系统与装备", "sectors": ["航空发动机", "导弹", "雷达", "军用无人机"] },
+      { "title": "下游", "description": "主机厂与需求", "sectors": ["主机厂", "军贸", "低空经济"] }
+    ],
+    "links": [
+      { "source": "军工材料", "target": "航空发动机", "value": 22 },
+      { "source": "军工材料", "target": "导弹", "value": 18 },
+      { "source": "军工电子", "target": "雷达", "value": 26 },
+      { "source": "军工电子", "target": "导弹", "value": 14 },
+      { "source": "卫星导航", "target": "军用无人机", "value": 16 },
+      { "source": "航空发动机", "target": "主机厂", "value": 30 },
+      { "source": "导弹", "target": "主机厂", "value": 18 },
+      { "source": "雷达", "target": "主机厂", "value": 16 },
+      { "source": "军用无人机", "target": "军贸", "value": 14 },
+      { "source": "军用无人机", "target": "低空经济", "value": 12 },
+      { "source": "主机厂", "target": "军贸", "value": 20 }
+    ]
   }
 ]

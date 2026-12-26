@@ -19,7 +19,7 @@
             Margin="26,18,26,10">
             <StackPanel Spacing="3">
                 <TextBlock Classes="title" Text="Python 脚本" />
-                <TextBlock Classes="hint" Text="优先使用 Tushare Pro（token 在设置页配置，保存在 data\tushare.json），未配置时回退 akshare / tkshare；脚本目录里的任意 .py 都能在这里运行。" />
+                <TextBlock Classes="hint" Text="Tushare Pro 优先，未配置时用新浪 / 腾讯实时行情；scripts\ 下的 .py 可在这里运行。" />
             </StackPanel>
             <StackPanel
                 Grid.Column="1"
@@ -104,7 +104,7 @@
                             Size="Small" />
                         <TextBlock
                             Classes="hint"
-                            Text="发布版优先使用随程序打包的内置 Python；开发模式才在 数据目录\python\.venv 建虚拟环境。"
+                            Text="发布版使用内置 Python；开发模式在 data\python\.venv 建虚拟环境。"
                             TextWrapping="Wrap" />
 
                         <Separator Background="{arc:ArcDesignTokenResource BorderSubtle}" />

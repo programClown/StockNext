@@ -127,6 +127,22 @@
         </Setter>
     </Style>
 
+    <!--  侧栏每行右侧的「使用说明」小按钮：图标化、低存在感，悬停时才变亮  -->
+    <Style Selector="arc|Button.sidebar-help">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Size" Value="Small" />
+        <Setter Property="Variant" Value="Ghost" />
+        <Setter Property="IsPressScaleEnabled" Value="False" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="arc|Button.sidebar-help:pointerover">
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+
     <!--  导航里的链选择按钮  -->
     <Style Selector="arc|Button.chain">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -141,5 +157,87 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Size" Value="Small" />
+    </Style>
+
+    <!--  AI 接口切换等小型分段按钮  -->
+    <Style Selector="arc|Button.segment">
+        <Setter Property="Size" Value="Small" />
+        <Setter Property="Variant" Value="Secondary" />
+    </Style>
+    <Style Selector="arc|Button.segment.selected">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+    </Style>
+
+    <!--  可点击控件统一手型光标：Arc 按钮及其子类（DataGrid 内置 Filter / Columns / Export 等工具按钮是 arc:Button 的派生类，需用 :is 匹配子类）  -->
+    <Style Selector="arc|Button, :is(arc|Button)">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="arc|Button:disabled, :is(arc|Button):disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+    <Style Selector="Button">
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <!--  左侧功能导航（财报研读等页面）  -->
+    <Style Selector="arc|Button.nav">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Variant" Value="Ghost" />
+        <Setter Property="Size" Value="Small" />
+    </Style>
+    <Style Selector="arc|Button.nav.selected">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
+    </Style>
+
+    <!--  弹性分隔条：细线 + 悬停/拖动时强调色  -->
+    <Style Selector="GridSplitter.splitter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinWidth" Value="6" />
+        <Setter Property="MinHeight" Value="6" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent">
+                    <Border
+                        Margin="0,12"
+                        Width="2"
+                        HorizontalAlignment="Center"
+                        Background="{arc:ArcDesignTokenResource Border}"
+                        CornerRadius="1"
+                        Name="grip" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="GridSplitter.splitter:pointerover /template/ Border#grip">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+    </Style>
+    <Style Selector="GridSplitter.splitter-h">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinWidth" Value="6" />
+        <Setter Property="MinHeight" Value="6" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent">
+                    <Border
+                        Margin="12,0"
+                        Height="2"
+                        VerticalAlignment="Center"
+                        Background="{arc:ArcDesignTokenResource Border}"
+                        CornerRadius="1"
+                        Name="gripH" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="GridSplitter.splitter-h:pointerover /template/ Border#gripH">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
     </Style>
 </Styles>

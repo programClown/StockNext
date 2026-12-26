@@ -32,7 +32,7 @@
 
         <!--  外观  -->
         <arc:SettingsSection
-            Description="标题栏、侧栏、卡片与图表共用同一套 ArcDesign 令牌，切换后整体一致。"
+            Description="标题栏、侧栏、卡片与图表共用同一套 ArcDesign 令牌。"
             Header="外观"
             Icon="{x:Static arc:ArcIcons.Palette}">
             <StackPanel Spacing="16">
@@ -56,7 +56,7 @@
                     <arc:SelectItem Content="玫红" Value="rose" />
                 </arc:Select>
 
-                <arc:SettingsRow Description="Arc 的紧凑尺寸：控件更矮、圆角收一档，适合信息密集的行情界面。" Header="紧凑桌面密度">
+                <arc:SettingsRow Description="控件更矮、圆角收一档。" Header="紧凑桌面密度">
                     <arc:Switch IsChecked="{Binding Compact, Mode=TwoWay}" />
                 </arc:SettingsRow>
             </StackPanel>
@@ -64,16 +64,10 @@
 
         <!--  数据  -->
         <arc:SettingsSection
-            Description="auto 在 Python 实时行情就绪时用实时数据，否则自动回退到内置演示数据，界面永远有数据。"
+            Description="行情优先 Tushare Pro，回退 akshare / 腾讯实时行情；不使用演示数据。"
             Header="数据源"
             Icon="{x:Static arc:ArcIcons.Database}">
             <StackPanel Spacing="16">
-                <arc:SegmentedControl HorizontalAlignment="Left" SelectedValue="{Binding DataMode, Mode=TwoWay}">
-                    <arc:SegmentedOption Label="自动" Value="auto" />
-                    <arc:SegmentedOption Label="仅演示" Value="demo" />
-                    <arc:SegmentedOption Label="强制实时" Value="tkshare" />
-                </arc:SegmentedControl>
-
                 <arc:Select
                     HorizontalAlignment="Left"
                     Label="默认股票池"
@@ -94,9 +88,9 @@
                     Width="260" />
 
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <arc:Input
+                    <arc:PasswordField
                         Grid.Column="0"
-                        Description="保存在本地 data\tushare.json 与 config.json，并以环境变量传给 Python 脚本；配置后行情、选股、海龟日线优先走 Tushare Pro，比 akshare 更稳定。"
+                        Description="保存在本地 data\tushare.json 与 config.json；配置后行情、选股、海龟日线优先走 Tushare Pro。"
                         Label="Tushare Token"
                         Placeholder="在 tushare.pro 个人主页复制的 token"
                         Text="{Binding TushareToken, Mode=TwoWay}" />
@@ -128,36 +122,87 @@
 
         <!--  AI  -->
         <arc:SettingsSection
-            Description="OpenAI 兼容接口（DeepSeek / 通义 / 中转站都可）。Key 留空时 AI 投研使用本地规则解析，完全离线。"
+            Description="在 DeepSeek API 与 CC Switch 转接的 OpenCode Go 之间切换；两套配置分别保存。Key 留空时使用本地规则解析。"
             Header="AI 接口"
             Icon="{x:Static arc:ArcIcons.Sparkles}">
             <StackPanel Spacing="16">
-                <arc:Input
-                    Description="根地址，程序会自动补 /chat/completions"
-                    Label="Base URL"
-                    Placeholder="https://api.deepseek.com/v1"
-                    Text="{Binding AiBaseUrl, Mode=TwoWay}" />
-                <arc:Input
-                    Description="只保存在本机 config.json，不会上传到别处"
-                    Label="API Key"
-                    Placeholder="sk-..."
-                    Text="{Binding AiApiKey, Mode=TwoWay}" />
-                <arc:Input
+                <arc:SegmentedControl HorizontalAlignment="Left" SelectedValue="{Binding AiProvider, Mode=TwoWay}">
+                    <arc:SegmentedOption Label="DeepSeek API" Value="deepseek" />
+                    <arc:SegmentedOption Label="CC Switch · OpenCode Go" Value="ccswitch" />
+                </arc:SegmentedControl>
+                <TextBlock
+                    Classes="hint"
+                    MaxWidth="680"
                     HorizontalAlignment="Left"
-                    Label="模型"
-                    Placeholder="deepseek-chat"
-                    Text="{Binding AiModel, Mode=TwoWay}"
-                    Width="260" />
+                    Text="{Binding AiProviderHint}"
+                    TextWrapping="Wrap" />
+
+                <!--  DeepSeek（OpenAI 兼容）  -->
+                <StackPanel IsVisible="{Binding IsDeepSeekProvider}" Spacing="16">
+                    <arc:Input
+                        Description="OpenAI 兼容（POST /chat/completions）"
+                        Label="DeepSeek Base URL"
+                        Placeholder="https://api.deepseek.com/v1"
+                        Text="{Binding AiBaseUrl, Mode=TwoWay}" />
+                    <arc:PasswordField
+                        Description="仅保存在本机 config.json"
+                        Label="DeepSeek API Key"
+                        Placeholder="sk-..."
+                        Text="{Binding AiApiKey, Mode=TwoWay}" />
+                    <arc:Input
+                        HorizontalAlignment="Left"
+                        Label="DeepSeek 模型"
+                        Placeholder="deepseek-chat"
+                        Text="{Binding AiModel, Mode=TwoWay}"
+                        Width="300" />
+                </StackPanel>
+
+                <!--  CC Switch 转接 OpenCode Go（Anthropic Messages）  -->
+                <StackPanel IsVisible="{Binding IsCcSwitchProvider}" Spacing="16">
+                    <arc:Input
+                        Description="CC Switch 本机代理，默认 127.0.0.1:15721（Anthropic Messages）"
+                        Label="CC Switch Base URL"
+                        Placeholder="http://127.0.0.1:15721"
+                        Text="{Binding CcSwitchBaseUrl, Mode=TwoWay}" />
+                    <arc:PasswordField
+                        Description="留空自动读取本机 ~/.claude/settings.json 的 ANTHROPIC_AUTH_TOKEN"
+                        Label="CC Switch Key（可留空）"
+                        Placeholder="留空自动读取"
+                        Text="{Binding CcSwitchApiKey, Mode=TwoWay}" />
+                    <arc:Input
+                        HorizontalAlignment="Left"
+                        Description="OpenCode Go 路由下的模型 ID"
+                        Label="OpenCode Go 模型"
+                        Placeholder="deepseek-v4.1-flash"
+                        Text="{Binding CcSwitchModel, Mode=TwoWay}"
+                        Width="300" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <arc:Button
+                        Command="{Binding TestAiCommand}"
+                        Content="测试 AI 接口"
+                        IsLoading="{Binding IsTestingAi}"
+                        Size="Small"
+                        Variant="Secondary" />
+                    <TextBlock
+                        Classes="hint"
+                        MaxWidth="560"
+                        HorizontalAlignment="Left"
+                        Text="{Binding AiStatusText}"
+                        TextWrapping="Wrap"
+                        VerticalAlignment="Center" />
+                </StackPanel>
             </StackPanel>
         </arc:SettingsSection>
 
         <!--  Python  -->
         <arc:SettingsSection
-            Description="Python 只用来跑行情脚本；程序本身是 .NET 10 Native AOT，不依赖 Python 启动。"
+            Description="Python 只用于跑行情脚本；程序本身是 .NET 10 Native AOT。"
             Header="Python"
             Icon="{x:Static arc:ArcIcons.Terminal}">
             <StackPanel Spacing="16">
-                <arc:SettingsRow Description="启动时如果虚拟环境缺失，后台自动创建并安装 akshare / tkshare（可能需要几分钟）。" Header="自动安装依赖">
+                <arc:SettingsRow Description="虚拟环境缺失时后台自动创建并安装依赖。" Header="自动安装依赖">
                     <arc:Switch IsChecked="{Binding AutoSetupPython, Mode=TwoWay}" />
                 </arc:SettingsRow>
 
@@ -171,7 +216,7 @@
 
         <!--  目录  -->
         <arc:SettingsSection
-            Description="配置、数据库、Tushare Token、脚本、报告、财报原件、缓存与日志全部本地化在数据目录：发布版为 exe 同目录的 data\，开发模式为仓库根目录的 data\；exe 旁放 portable.txt 也使用 exe\data。"
+            Description="配置、数据库、报告、财报原件、缓存与日志都在数据目录；Python 脚本在程序目录 scripts\。"
             Header="文件与目录"
             Icon="{x:Static arc:ArcIcons.FolderOpen}">
             <StackPanel Spacing="10">
@@ -235,10 +280,6 @@
                 <TextBlock
                     Classes="hint"
                     Text="{Binding DataSummaryText}"
-                    TextWrapping="Wrap" />
-                <TextBlock
-                    Classes="hint"
-                    Text="目录说明：stocknext.db 数据库 · config.json 设置 · tushare.json Token 记录 · reports 导出的 Markdown · filings 财报原件 · scripts Python 脚本 · cache 行情缓存 · logs 运行日志 · python 虚拟环境。"
                     TextWrapping="Wrap" />
             </StackPanel>
         </arc:SettingsSection>

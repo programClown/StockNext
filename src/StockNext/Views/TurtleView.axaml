@@ -71,63 +71,67 @@
                                 IsLoading="{Binding IsBusy}" />
                             <TextBlock
                                 Classes="hint"
-                                Text="步骤：真实波动幅度 N(ATR20) → 20 / 55 日唐奇安通道 → 2N 止损与 0.5N 加仓 → 10 / 20 日退出 → 历史回测。数据为前复权日线，Python 未就绪或接口限流时回退内置演示日线并明确标注。"
+                                Text="N(ATR20) → 20 / 55 日唐奇安通道 → 2N 止损与 0.5N 加仓 → 10 / 20 日退出 → 历史回测。每次分析重新取实时前复权日线。"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
+                    <!--  股票实时数据面板：放在左下角，右侧全部留给交易方案 / 六大系统等  -->
                     <Border
                         Classes="card"
-                        Padding="10">
-                        <StackPanel Spacing="8">
-                            <TextBlock
-                                Classes="section"
-                                Margin="4,2,0,0"
-                                Text="历史分析（保存于 SQLite）" />
-                            <arc:EmptyState
-                                Description="每次分析都会保存到本地数据库，随时可以重新打开、对比不同股票。"
-                                IsVisible="{Binding !HasHistory}"
-                                Title="还没有记录" />
-                            <ListBox
-                                ItemsSource="{Binding History}"
-                                MaxHeight="380"
-                                SelectedItem="{Binding SelectedHistory, Mode=TwoWay}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="rows:TurtleHistoryRow">
-                                        <StackPanel Spacing="5">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBlock
-                                                    Classes="body"
-                                                    FontWeight="Medium"
-                                                    Text="{Binding Title}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <arc:Badge
-                                                    Grid.Column="1"
-                                                    Content="{Binding VerdictText}"
-                                                    Size="Small"
-                                                    Tone="{Binding Tone}" />
-                                            </Grid>
-                                            <TextBlock
-                                                Classes="hint"
-                                                Text="{Binding Subtitle}"
-                                                TextTrimming="CharacterEllipsis" />
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                                <TextBlock
-                                                    Classes="hint"
-                                                    Text="点击查看"
-                                                    VerticalAlignment="Center" />
-                                                <arc:Button
-                                                    Grid.Column="1"
-                                                    Command="{Binding $parent[UserControl].((vm:TurtleViewModel)DataContext).DeleteHistoryCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    Content="删除"
-                                                    Size="Small"
-                                                    Variant="Ghost" />
-                                            </Grid>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                        IsVisible="{Binding HasAnalysis}"
+                        Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="16"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="{Binding HeaderTitle}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding HeaderSubtitle}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <arc:Badge
+                                    Content="{Binding SourceText}"
+                                    Size="Small"
+                                    Tone="Neutral" />
+                                <arc:Badge
+                                    Content="{Binding VerdictText}"
+                                    Size="Small"
+                                    Tone="{Binding VerdictTone}" />
+                            </StackPanel>
+                            <UniformGrid
+                                ColumnSpacing="8"
+                                Columns="2"
+                                RowSpacing="8">
+                                <arc:MetricCard
+                                    Context="{Binding CloseContext}"
+                                    Decimals="2"
+                                    Label="最新收盘"
+                                    Suffix=" 元"
+                                    Value="{Binding CloseValue}" />
+                                <arc:MetricCard
+                                    Context="{Binding NContext}"
+                                    Decimals="2"
+                                    Label="N = ATR(20)"
+                                    Value="{Binding NValue}" />
+                                <arc:MetricCard
+                                    Context="{Binding UnitSharesContext}"
+                                    Decimals="0"
+                                    Label="1 个单位"
+                                    Suffix=" 股"
+                                    Value="{Binding UnitSharesValue}" />
+                                <arc:MetricCard
+                                    Context="{Binding BreakoutContext}"
+                                    Decimals="2"
+                                    Label="系统1 突破价"
+                                    Suffix=" 元"
+                                    Value="{Binding BreakoutValue}" />
+                            </UniformGrid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -139,79 +143,18 @@
                 Grid.Column="1">
                 <Grid>
                     <arc:EmptyState
-                        Description="输入股票代码后，会按《海龟交易法则》计算 N、系统1（20日突破）/ 系统2（55日突破）的当前状态、四单位分批建仓与止损、第十章六个海龟式系统、只做多历史回测，以及书中的完整法则。"
+                        Description="输入股票代码后计算 N、系统1 / 系统2 状态、建仓计划、六大系统与历史回测。"
                         IsVisible="{Binding !HasAnalysis}"
                         Title="等待一只股票" />
 
                     <Grid
                         IsVisible="{Binding HasAnalysis}"
-                        RowDefinitions="Auto,Auto,Auto,*">
-
-                        <Grid
-                            ColumnDefinitions="*,Auto"
-                            Margin="18,14,18,8">
-                            <StackPanel Spacing="4">
-                                <TextBlock
-                                    FontSize="16"
-                                    FontWeight="Bold"
-                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
-                                    Text="{Binding HeaderTitle}" />
-                                <TextBlock
-                                    Classes="hint"
-                                    Text="{Binding HeaderSubtitle}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel
-                                Grid.Column="1"
-                                Orientation="Horizontal"
-                                Spacing="6"
-                                VerticalAlignment="Top">
-                                <arc:Badge
-                                    Content="{Binding SourceText}"
-                                    Size="Small"
-                                    Tone="Neutral" />
-                                <arc:Badge
-                                    Content="{Binding VerdictText}"
-                                    Size="Small"
-                                    Tone="{Binding VerdictTone}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <UniformGrid
-                            Grid.Row="1"
-                            ColumnSpacing="10"
-                            Columns="2"
-                            Margin="18,2,18,8"
-                            RowSpacing="8">
-                            <arc:MetricCard
-                                Context="{Binding CloseContext}"
-                                Decimals="2"
-                                Label="最新收盘"
-                                Suffix=" 元"
-                                Value="{Binding CloseValue}" />
-                            <arc:MetricCard
-                                Context="{Binding NContext}"
-                                Decimals="2"
-                                Label="N = ATR(20)"
-                                Value="{Binding NValue}" />
-                            <arc:MetricCard
-                                Context="{Binding UnitSharesContext}"
-                                Decimals="0"
-                                Label="1 个单位"
-                                Suffix=" 股"
-                                Value="{Binding UnitSharesValue}" />
-                            <arc:MetricCard
-                                Context="{Binding BreakoutContext}"
-                                Decimals="2"
-                                Label="系统1 突破价"
-                                Suffix=" 元"
-                                Value="{Binding BreakoutValue}" />
-                        </UniformGrid>
+                        RowDefinitions="Auto,*">
 
                         <arc:SegmentedControl
-                            Grid.Row="2"
+                            Grid.Row="0"
                             HorizontalAlignment="Left"
-                            Margin="18,0,18,6"
+                            Margin="18,14,18,6"
                             SelectedValue="{Binding ActiveTab, Mode=TwoWay}">
                             <arc:SegmentedOption Label="交易方案" Value="plan" />
                             <arc:SegmentedOption Label="六大系统" Value="systems" />
@@ -221,7 +164,7 @@
 
                         <!--  交易方案  -->
                         <arc:ScrollArea
-                            Grid.Row="3"
+                            Grid.Row="1"
                             HorizontalScrollBarVisibility="Disabled"
                             IsVisible="{Binding IsPlanTab}">
                             <StackPanel
@@ -349,7 +292,7 @@
 
                         <!--  六大系统  -->
                         <arc:ScrollArea
-                            Grid.Row="3"
+                            Grid.Row="1"
                             HorizontalScrollBarVisibility="Disabled"
                             IsVisible="{Binding IsSystemsTab}">
                             <StackPanel
@@ -400,7 +343,7 @@
 
                         <!--  历史回测  -->
                         <Grid
-                            Grid.Row="3"
+                            Grid.Row="1"
                             IsVisible="{Binding IsBacktestTab}"
                             RowDefinitions="Auto,Auto,*">
 
@@ -416,7 +359,7 @@
                                 </arc:SegmentedControl>
                                 <TextBlock
                                     Classes="hint"
-                                    Text="只做多；每单位 1N = 建仓时账户 1%，最多 4 单位，每 0.5N 加仓；2N 止损并随加仓上移；R 乘数以 1 单位 2N 止损（账户 2%）为 1R；不计佣金、印花税与滑点。"
+                                    Text="只做多；每单位 1N = 建仓时账户 1%，最多 4 单位，每 0.5N 加仓；2N 止损并随加仓上移；不计佣金、印花税与滑点。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
 
@@ -568,7 +511,7 @@
 
                         <!--  法则  -->
                         <Grid
-                            Grid.Row="3"
+                            Grid.Row="1"
                             IsVisible="{Binding IsRulesTab}"
                             Margin="18,4,18,18"
                             RowDefinitions="Auto,*">

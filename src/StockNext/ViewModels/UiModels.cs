@@ -59,6 +59,7 @@ public sealed class ReportRow
         "sector" => "产业链",
         "filing" => "财报",
         "turtle" => "海龟",
+        "profile" => "个股档案",
         _ => "复盘"
     };
 }

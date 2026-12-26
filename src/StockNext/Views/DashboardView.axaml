@@ -113,7 +113,7 @@
                                         FontWeight="Bold"
                                         Foreground="{arc:ArcDesignTokenResource Foreground}"
                                         Text="指数走势" />
-                                    <TextBlock Classes="hint" Text="近 90 个交易日 · 点击图例可隐藏/显示" />
+                                    <TextBlock Classes="hint" Text="近 90 个交易日" />
                                 </StackPanel>
                                 <arc:Badge
                                     Grid.Column="1"
@@ -149,7 +149,7 @@
                                 FontWeight="Bold"
                                 Foreground="{arc:ArcDesignTokenResource Foreground}"
                                 Text="强势板块净流入" />
-                            <TextBlock Classes="hint" Text="按主力净流入估算，悬停查看占比" />
+                            <TextBlock Classes="hint" Text="按主力净流入估算" />
                             <arc:DonutChart
                                 Height="270"
                                 ItemsSource="{Binding SectorPoints}"

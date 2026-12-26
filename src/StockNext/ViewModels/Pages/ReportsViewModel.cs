@@ -45,7 +45,7 @@ public partial class ReportsViewModel : ObservableObject
     [ObservableProperty] private string _kindFilter = "all";
     [ObservableProperty] private string _countText = "0 / 0 份";
     [ObservableProperty] private string _emptyTitle = "还没有报告";
-    [ObservableProperty] private string _emptyDescription = "生成第一份市场复盘，或在选股 / 产业链 / 财报研读 / 海龟法则页面生成报告后，报告会保存在 SQLite 并导出为 Markdown。";
+    [ObservableProperty] private string _emptyDescription = "生成第一份市场复盘，或在选股 / 产业链 / 财报研读 / 海龟法则 / 个股档案页面生成报告后，报告会保存在 SQLite 并导出为 Markdown。";
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _canDeleteAll;
     [ObservableProperty] private bool _isDeleteAllDialogOpen;
@@ -76,10 +76,12 @@ public partial class ReportsViewModel : ObservableObject
             StatusText = $"已生成：{record.Title}";
             await LoadListAsync().ConfigureAwait(true);
             SelectReport(record.Id);
+            ToastService.Success("市场复盘已生成", record.Title);
         }
         catch (Exception ex)
         {
             StatusText = $"生成失败：{ex.Message}";
+            ToastService.Error("生成市场复盘失败", ex.Message);
         }
         finally
         {
@@ -110,10 +112,12 @@ public partial class ReportsViewModel : ObservableObject
                 return;
             var path = await _reports.ExportAsync(record).ConfigureAwait(true);
             StatusText = $"已导出：{path}";
+            ToastService.Success("报告已导出", path);
         }
         catch (Exception ex)
         {
             StatusText = $"导出失败：{ex.Message}";
+            ToastService.Error("导出报告失败", ex.Message);
         }
     }
 
@@ -130,10 +134,12 @@ public partial class ReportsViewModel : ObservableObject
             await _reports.DeleteAsync(targetId).ConfigureAwait(true);
             await LoadListAsync().ConfigureAwait(true);
             StatusText = $"已删除：{title}（数据库记录与导出的 Markdown 文件均已清理）";
+            ToastService.Success("报告已删除", title);
         }
         catch (Exception ex)
         {
             StatusText = $"删除失败：{ex.Message}";
+            ToastService.Error("删除报告失败", ex.Message);
         }
     }
 
@@ -161,10 +167,12 @@ public partial class ReportsViewModel : ObservableObject
             SelectedReport = null;
             await LoadListAsync().ConfigureAwait(true);
             StatusText = $"已清空全部报告：{removed} 份记录及其 Markdown 导出文件。";
+            ToastService.Success("已清空全部报告", $"删除 {removed} 份报告");
         }
         catch (Exception ex)
         {
             StatusText = $"清空失败：{ex.Message}";
+            ToastService.Error("清空报告失败", ex.Message);
         }
         finally
         {
@@ -183,10 +191,12 @@ public partial class ReportsViewModel : ObservableObject
                 FileName = StoragePaths.Reports,
                 UseShellExecute = true
             });
+            ToastService.Info("已打开报告目录", StoragePaths.Reports);
         }
         catch (Exception ex)
         {
             StatusText = $"打开目录失败：{ex.Message}";
+            ToastService.Error("打开报告目录失败", ex.Message);
         }
     }
 
@@ -244,7 +254,7 @@ public partial class ReportsViewModel : ObservableObject
         if (_allRecords.Count == 0)
         {
             EmptyTitle = "还没有报告";
-            EmptyDescription = "生成第一份市场复盘，或在选股 / 产业链 / 财报研读 / 海龟法则页面生成报告后，报告会保存在 SQLite 并导出为 Markdown。";
+            EmptyDescription = "生成第一份市场复盘，或在选股 / 产业链 / 财报研读 / 海龟法则 / 个股档案页面生成报告后，报告会保存在 SQLite 并导出为 Markdown。";
         }
         else if (Reports.Count == 0)
         {

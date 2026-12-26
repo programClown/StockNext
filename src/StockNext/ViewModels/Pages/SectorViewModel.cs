@@ -44,7 +44,7 @@ public partial class SectorViewModel : ObservableObject
     {
         _data = data;
         _reports = reports;
-        foreach (var chain in DemoData.Chains)
+        foreach (var chain in SectorCatalog.Chains)
             Chains.Add(new ChainOption(chain));
         _syncingSelection = true;
         SelectedChain = Chains.FirstOrDefault(c => c.Id == SelectedChainId) ?? Chains.FirstOrDefault();
@@ -62,7 +62,7 @@ public partial class SectorViewModel : ObservableObject
     [ObservableProperty] private string _selectedChainId = "semiconductor";
     [ObservableProperty] private string _chainName = "半导体产业链";
     [ObservableProperty] private string _chainSummary = string.Empty;
-    [ObservableProperty] private string _sourceText = "演示数据";
+    [ObservableProperty] private string _sourceText = "实时行情";
     [ObservableProperty] private string _statusText = "选择一条产业链查看上下游。";
     [ObservableProperty] private string _stocksTitle = "成分股";
     [ObservableProperty] private string _stocksCountText = "0 家";
@@ -108,18 +108,24 @@ public partial class SectorViewModel : ObservableObject
     [RelayCommand]
     private async Task GenerateReportAsync()
     {
-        if (_chain is null)
+        if (_chain is null || _chain.Source == "unavailable")
+        {
+            StatusText = _chain?.Note ?? "当前没有可用的实时成分股行情，无法生成产业链报告。";
+            ToastService.Warning("无法生成产业链报告", StatusText);
             return;
+        }
 
         try
         {
             IsBusy = true;
             var report = await _reports.SaveSectorAsync(_chain).ConfigureAwait(true);
             StatusText = $"报告已生成：{report.Title}";
+            ToastService.Success("产业链报告已生成", report.Title);
         }
         catch (Exception ex)
         {
             StatusText = $"生成报告失败：{ex.Message}";
+            ToastService.Error("生成产业链报告失败", ex.Message);
         }
         finally
         {
@@ -138,11 +144,10 @@ public partial class SectorViewModel : ObservableObject
             IsBusy = true;
             StatusText = "正在载入产业链…";
             var chain = await _data.GetSectorChainAsync(id, ct).ConfigureAwait(true);
-            var demo = DemoData.Chains.FirstOrDefault(c => c.Id == id);
-            if (chain.Stocks.Count == 0 && demo is not null)
-                chain.Stocks = demo.Stocks;
             Apply(chain);
-            StatusText = "产业链已更新";
+            StatusText = chain.Source == "unavailable" && !string.IsNullOrWhiteSpace(chain.Note)
+                ? chain.Note
+                : "产业链已更新";
         }
         catch (OperationCanceledException)
         {
@@ -163,7 +168,7 @@ public partial class SectorViewModel : ObservableObject
         _chain = chain;
         ChainName = chain.Name;
         ChainSummary = chain.Summary;
-        SourceText = chain.Source == "demo" ? "内置演示数据" : "Python 实时行情";
+        SourceText = chain.Source == "unavailable" ? "成分股行情未获取" : "Python 实时行情";
         HotSectorText = chain.Stocks.Count > 0
             ? $"领涨：{chain.Stocks[0].Name} {chain.Stocks[0].ChangePercent:+0.00;-0.00}%"
             : "暂无成分股行情";

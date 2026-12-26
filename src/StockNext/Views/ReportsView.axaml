@@ -98,6 +98,7 @@
                                     <arc:SelectItem Content="产业链" Value="sector" />
                                     <arc:SelectItem Content="财报研读" Value="filing" />
                                     <arc:SelectItem Content="海龟分析" Value="turtle" />
+                                    <arc:SelectItem Content="个股档案" Value="profile" />
                                 </arc:Select>
                                 <arc:Button
                                     Grid.Column="1"
@@ -213,7 +214,7 @@
                                     Text="{Binding MarkdownText}" />
                             </arc:ScrollArea>
                             <arc:EmptyState
-                                Description="左侧点选一份报告即可阅读；也可以在市场总览、条件选股、产业链、财报研读与海龟法则页面生成新报告。"
+                                Description="点选左侧报告即可阅读。"
                                 IsVisible="{Binding !HasSelection}"
                                 Title="选择一份报告" />
                         </Grid>

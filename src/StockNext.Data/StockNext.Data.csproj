@@ -16,10 +16,12 @@
         <ProjectReference Include="..\StockNext.Storage\StockNext.Storage.csproj" />
     </ItemGroup>
 
-    <!-- 内置 Python 脚本随程序分发；发布后也能在 数据目录\scripts 里修改后立即生效。 -->
+    <!-- Python 行情脚本放在仓库根目录 scripts\（项目源码的一部分），构建 / 发布时复制到输出目录 scripts\；
+         运行期直接使用程序目录 scripts\，不再复制到数据目录，也不在 scripts 里生成 __pycache__。 -->
     <ItemGroup>
-        <None Include="scripts\**\*"
-              Exclude="scripts\**\__pycache__\**;scripts\**\*.pyc"
+        <None Include="..\..\scripts\**\*"
+              Exclude="..\..\scripts\**\__pycache__\**;..\..\scripts\**\*.pyc"
+              Link="scripts\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

@@ -25,9 +25,9 @@ public partial class DashboardViewModel : ObservableObject
     public bool HasData => _snapshot is not null;
 
     [ObservableProperty] private bool _isBusy;
-    [ObservableProperty] private string _statusText = "正在载入行情…";
+    [ObservableProperty] private string _statusText = "正在载入实时行情…";
     [ObservableProperty] private string _asOfText = string.Empty;
-    [ObservableProperty] private string _sourceText = "演示数据";
+    [ObservableProperty] private string _sourceText = "实时行情";
     [ObservableProperty] private string _indexName = "上证指数";
     [ObservableProperty] private string _indexValueText = "—";
     [ObservableProperty] private string _indexChangeText = "—";
@@ -60,8 +60,8 @@ public partial class DashboardViewModel : ObservableObject
 
     public async Task ActivateAsync(CancellationToken ct = default)
     {
-        if (_snapshot is null)
-            await RefreshCoreAsync(ct);
+        // 每次进入市场总览都拉一次最新实时行情，不复用旧结果。
+        await RefreshCoreAsync(ct);
     }
 
     [RelayCommand]
@@ -83,7 +83,7 @@ public partial class DashboardViewModel : ObservableObject
             var snapshot = await _data.GetMarketAsync(ct).ConfigureAwait(true);
             AppLog.Write($"dashboard got snapshot source={snapshot.Source} index={snapshot.IndexValue} trend={snapshot.Trend.Count}");
             Apply(snapshot);
-            StatusText = "已更新";
+            StatusText = snapshot.Source == "unavailable" ? "实时行情不可用" : "已更新";
             AppLog.Write($"dashboard applied indexText={IndexValueText}");
         }
         catch (OperationCanceledException)
@@ -105,18 +105,24 @@ public partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private async Task GenerateReportAsync()
     {
-        if (_snapshot is null)
+        if (_snapshot is null || _snapshot.Source == "unavailable")
+        {
+            StatusText = "实时行情不可用，无法生成复盘报告。";
+            ToastService.Warning("无法生成复盘报告", "实时行情暂不可用");
             return;
+        }
 
         try
         {
             IsBusy = true;
             var report = await _reports.SaveMarketAsync(_snapshot).ConfigureAwait(true);
             StatusText = $"报告已生成：{report.Title}";
+            ToastService.Success("复盘报告已生成", report.Title);
         }
         catch (Exception ex)
         {
             StatusText = $"生成报告失败：{ex.Message}";
+            ToastService.Error("生成报告失败", ex.Message);
         }
         finally
         {
@@ -127,11 +133,42 @@ public partial class DashboardViewModel : ObservableObject
     private void Apply(MarketSnapshot snapshot)
     {
         _snapshot = snapshot;
+        Gainers.Clear();
+        Losers.Clear();
+        HotSectors.Clear();
+
+        if (snapshot.Source == "unavailable")
+        {
+            AsOfText = "—";
+            SourceText = "实时行情不可用";
+            IndexName = "上证指数";
+            IndexValueText = "—";
+            IndexChangeText = "—";
+            IsIndexUp = false;
+            IsIndexDown = false;
+            TurnoverText = "—";
+            BreadthText = "—";
+            LimitText = "—";
+            HotSectorText = "—";
+            IndexValueNumber = 0;
+            TurnoverNumber = 0;
+            UpRatioNumber = 0;
+            LimitUpNumber = 0;
+            TrendPoints = [];
+            TrendValues = [];
+            SectorPoints = [];
+            IndexSpark = [];
+            BreadthSpark = [];
+            NoteText = snapshot.Note;
+            OnPropertyChanged(nameof(HasData));
+            return;
+        }
+
         AsOfText = snapshot.AsOf.ToString("yyyy-MM-dd HH:mm");
         SourceText = snapshot.Source switch
         {
-            "demo" => "内置演示数据",
-            "tushare" => "Tushare Pro 实时行情",
+            "tushare" => "Tushare 日线 + 腾讯实时行情",
+            "sina" => "新浪实时行情",
             "cache" => "上次缓存的本地行情",
             _ => "Python 实时行情"
         };
@@ -174,15 +211,12 @@ public partial class DashboardViewModel : ObservableObject
         // 用上涨家数占比做一个粗略的情绪曲线，Sparkline 只看形状。
         BreadthSpark = [.. snapshot.Trend.TakeLast(20).Select((_, i) => 50 + 12 * Math.Sin(i / 2.2))];
 
-        Gainers.Clear();
         foreach (var quote in snapshot.TopGainers)
             Gainers.Add(new StockRow(quote));
 
-        Losers.Clear();
         foreach (var quote in snapshot.TopLosers)
             Losers.Add(new StockRow(quote));
 
-        HotSectors.Clear();
         foreach (var sector in snapshot.HotSectors)
             HotSectors.Add(new SectorRow(sector));
 

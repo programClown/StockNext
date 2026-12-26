@@ -22,7 +22,7 @@
                 <TextBlock Classes="title" Text="策略工作台" />
                 <TextBlock
                     Classes="hint"
-                    Text="拖拽节点、从端口连线，节点会按顺序执行；保存后写进 SQLite，随时再打开。" />
+                    Text="拖拽节点、从端口连线；保存到 SQLite 后可随时打开。" />
             </StackPanel>
             <StackPanel
                 Grid.Column="1"
@@ -32,6 +32,11 @@
                 <arc:Button
                     Command="{Binding NewCommand}"
                     Content="新建"
+                    Size="Small"
+                    Variant="Ghost" />
+                <arc:Button
+                    Command="{Binding NewLowBaseCommand}"
+                    Content="低位横盘示例"
                     Size="Small"
                     Variant="Ghost" />
                 <arc:Button
@@ -161,6 +166,41 @@
                                     Command="{Binding AddNodeCommand}"
                                     CommandParameter="ma"
                                     Content="均线条件" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="drawdown"
+                                    Content="回撤幅度" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="lowpos"
+                                    Content="历史位置" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="streak"
+                                    Content="连续涨跌" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="flat"
+                                    Content="横盘整理" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="lowbase"
+                                    Content="低位横盘" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="newhigh"
+                                    Content="新高 / 新低" />
+                                <arc:Button
+                                    Classes="palette"
+                                    Command="{Binding AddNodeCommand}"
+                                    CommandParameter="yearlow"
+                                    Content="近 n 年低位" />
                                 <arc:Button
                                     Classes="palette"
                                     Command="{Binding AddNodeCommand}"

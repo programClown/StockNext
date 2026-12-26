@@ -41,7 +41,7 @@ public sealed class SectorPerformance
 public sealed class MarketSnapshot
 {
     public DateTime AsOf { get; set; } = DateTime.Now;
-    public string Source { get; set; } = "demo";
+    public string Source { get; set; } = string.Empty;
     public string IndexName { get; set; } = "上证指数";
     public string IndexCode { get; set; } = "000001.SH";
     public double IndexValue { get; set; }
@@ -81,7 +81,8 @@ public sealed class SectorChain
     public List<SectorTier> Tiers { get; set; } = [];
     public List<SectorLink> Links { get; set; } = [];
     public List<StockQuote> Stocks { get; set; } = [];
-    public string Source { get; set; } = "demo";
+    public string Source { get; set; } = string.Empty;
+    public string Note { get; set; } = string.Empty;
 }
 
 public sealed class StrategyStep
@@ -114,7 +115,7 @@ public sealed class ScreenRequest
 public sealed class ScreenResult
 {
     public DateTime GeneratedAt { get; set; } = DateTime.Now;
-    public string Source { get; set; } = "demo";
+    public string Source { get; set; } = string.Empty;
     public string StrategyName { get; set; } = string.Empty;
     public int Matched { get; set; }
     public int Scanned { get; set; }

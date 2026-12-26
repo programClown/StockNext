@@ -55,7 +55,42 @@
             Grid.Row="1"
             Margin="26,0,26,0"
             Padding="16,14">
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <TextBlock
+                        Classes="section"
+                        Text="筛选条件"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="hint"
+                        IsVisible="{Binding !IsFiltersExpanded}"
+                        Text="{Binding ConditionsText}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+                    <arc:Button
+                        Grid.Column="2"
+                        Command="{Binding ToggleFiltersCommand}"
+                        Size="Small"
+                        ToolTip.Tip="{Binding FilterToggleText}"
+                        Variant="Secondary">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.ChevronUp}"
+                                IsVisible="{Binding IsFiltersExpanded}"
+                                Size="15"
+                                StrokeThickness="1.8" />
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.ChevronDown}"
+                                IsVisible="{Binding !IsFiltersExpanded}"
+                                Size="15"
+                                StrokeThickness="1.8" />
+                            <TextBlock Text="{Binding FilterToggleText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </arc:Button>
+                </Grid>
+
+                <StackPanel IsVisible="{Binding ShowFilters}" Spacing="12">
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
                     <arc:Select
                         Grid.Column="0"
@@ -151,10 +186,61 @@
                         Text="{Binding Limit, Mode=TwoWay}" />
                 </Grid>
 
-                <TextBlock
-                    Classes="hint"
-                    Text="{Binding ConditionsText}"
-                    TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                    <arc:Input
+                        Grid.Column="0"
+                        Label="回撤 ≥ %"
+                        Placeholder="距历史高点"
+                        Text="{Binding MinDrawdown, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="1"
+                        Label="历史分位 ≤ %"
+                        Placeholder="0 最低 / 100 最高"
+                        Text="{Binding MaxPosition, Mode=TwoWay}" />
+                    <arc:Select
+                        Grid.Column="2"
+                        Label="当前连续走势"
+                        SelectedValue="{Binding StreakMode, Mode=TwoWay}">
+                        <arc:SelectItem Content="不限" Value="any" />
+                        <arc:SelectItem Content="连涨" Value="up" />
+                        <arc:SelectItem Content="连跌" Value="down" />
+                    </arc:Select>
+                    <arc:Input
+                        Grid.Column="3"
+                        Label="连续 ≥ n 天"
+                        Placeholder="如 3"
+                        Text="{Binding MinStreakDays, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="4"
+                        Label="横盘 ≥ n 天"
+                        Placeholder="振幅 ≤ 5%"
+                        Text="{Binding FlatDays, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                    <arc:Input
+                        Grid.Column="0"
+                        Label="近 n 年低位（年）"
+                        Placeholder="如 3"
+                        Text="{Binding NearYears, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="1"
+                        Label="近 n 年分位 ≤ %"
+                        Placeholder="默认 20"
+                        Text="{Binding NearYearPosition, Mode=TwoWay}" />
+                </Grid>
+
+                <StackPanel Spacing="3">
+                    <TextBlock
+                        Classes="hint"
+                        Text="{Binding ConditionsText}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Classes="hint"
+                        Text="形态条件只对排序后的前 120 只计算，历史缺失按通过。"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                </StackPanel>
             </StackPanel>
         </Border>
 
@@ -185,7 +271,7 @@
                     ExportFormats="All"
                     ItemsSource="{Binding GridRows}"
                     Label="选股结果"
-                    MaxViewportHeight="520"
+                    MaxViewportHeight="Infinity"
                     ShowSelectionStats="True">
                     <arc:DataGridColumn
                         Header="代码"

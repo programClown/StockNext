@@ -1,0 +1,872 @@
+<UserControl
+    d:DesignHeight="760"
+    d:DesignWidth="1180"
+    mc:Ignorable="d"
+    x:Class="StockNext.Views.MoneyFlowView"
+    x:DataType="vm:MoneyFlowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StockNext.ViewModels.Pages;assembly=StockNext"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <!--  横向资金流条形图：板块或个股，流入红、流出绿  -->
+        <DataTemplate x:Key="BarRowTemplate" x:DataType="vm:FlowBarRow">
+            <StackPanel Margin="0,0,0,8" Spacing="3">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock
+                        Classes="body"
+                        FontWeight="Medium"
+                        Text="{Binding Name}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="body mono"
+                        FontWeight="Bold"
+                        Text="{Binding AmountText}"
+                        Foreground="{arc:ArcDesignTokenResource Danger}"
+                        IsVisible="{Binding IsInflow}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="body mono"
+                        FontWeight="Bold"
+                        Text="{Binding AmountText}"
+                        Foreground="{arc:ArcDesignTokenResource Success}"
+                        IsVisible="{Binding !IsInflow}" />
+                </Grid>
+                <Grid Height="12">
+                    <Border
+                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                        CornerRadius="6" />
+                    <Border
+                        Width="{Binding Width}"
+                        HorizontalAlignment="Left"
+                        Background="{arc:ArcDesignTokenResource Danger}"
+                        CornerRadius="6"
+                        IsVisible="{Binding IsInflow}" />
+                    <Border
+                        Width="{Binding Width}"
+                        HorizontalAlignment="Left"
+                        Background="{arc:ArcDesignTokenResource Success}"
+                        CornerRadius="6"
+                        IsVisible="{Binding !IsInflow}" />
+                </Grid>
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding Subtitle}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!--  重点出处  -->
+        <DataTemplate x:Key="CitationRowTemplate" x:DataType="vm:NewsRow">
+            <Border
+                Classes="row"
+                Margin="0,0,0,6">
+                <StackPanel Spacing="4">
+                    <TextBlock
+                        Classes="body"
+                        FontWeight="Medium"
+                        Text="{Binding Title}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Classes="hint"
+                        Text="{Binding SourceTimeText}" />
+                    <TextBlock
+                        Classes="hint"
+                        Foreground="{arc:ArcDesignTokenResource Warning}"
+                        IsVisible="{Binding HasReason}"
+                        Text="{Binding Reason}"
+                        TextWrapping="Wrap" />
+                    <arc:Button
+                        Command="{Binding $parent[UserControl].((vm:MoneyFlowViewModel)DataContext).OpenLinkCommand}"
+                        CommandParameter="{Binding Url}"
+                        Content="打开原文 ↗"
+                        HorizontalAlignment="Left"
+                        Size="Small"
+                        Variant="Secondary" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!--  资讯列表  -->
+        <DataTemplate x:Key="NewsRowTemplate" x:DataType="vm:NewsRow">
+            <Border
+                Classes="row"
+                Margin="0,0,0,6">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <arc:Badge
+                            Content="{Binding CategoryText}"
+                            Size="Small"
+                            Tone="{Binding CategoryTone}"
+                            VerticalAlignment="Top" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Classes="body"
+                            FontWeight="Medium"
+                            Text="{Binding Title}"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                    <TextBlock
+                        Classes="hint"
+                        IsVisible="{Binding HasSummary}"
+                        Text="{Binding SummaryText}"
+                        TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock
+                            Classes="hint"
+                            Text="{Binding SourceTimeText}"
+                            TextTrimming="CharacterEllipsis"
+                            VerticalAlignment="Center" />
+                        <arc:Button
+                            Grid.Column="1"
+                            Command="{Binding $parent[UserControl].((vm:MoneyFlowViewModel)DataContext).OpenLinkCommand}"
+                            CommandParameter="{Binding Url}"
+                            Content="打开原文 ↗"
+                            Size="Small"
+                            Variant="Secondary" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <!--  页头  -->
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="26,18,26,10">
+            <StackPanel Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock
+                        Classes="title"
+                        Text="资金流向" />
+                    <arc:Badge
+                        Content="{Binding SourceText}"
+                        Size="Small"
+                        Tone="Info"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="hint" Text="{Binding StatusText}" />
+                    <TextBlock Classes="hint" Text="·" />
+                    <TextBlock Classes="hint" Text="{Binding RefreshModeText}" />
+                    <TextBlock Classes="hint" Text="·" />
+                    <TextBlock Classes="hint" Text="{Binding AsOfText}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                VerticalAlignment="Center">
+                <TextBlock
+                    Classes="hint"
+                    Text="交易时段自动刷新"
+                    VerticalAlignment="Center" />
+                <arc:Switch IsChecked="{Binding AutoRefresh, Mode=TwoWay}" />
+                <arc:Button
+                    Command="{Binding RefreshCommand}"
+                    Content="立即刷新"
+                    IsLoading="{Binding IsBusy}"
+                    Size="Small"
+                    Variant="Secondary" />
+            </StackPanel>
+        </Grid>
+
+        <!--  主视图切换  -->
+        <arc:SegmentedControl
+            Grid.Row="1"
+            HorizontalAlignment="Left"
+            Margin="26,0,26,8"
+            SelectedValue="{Binding ActiveTab, Mode=TwoWay}">
+            <arc:SegmentedOption Label="资金流向" Value="flow" />
+            <arc:SegmentedOption Label="舆论与政策分析" Value="analysis" />
+        </arc:SegmentedControl>
+
+        <!-- ================= 资金流向页签 ================= -->
+        <Grid
+            Grid.Row="2"
+            IsVisible="{Binding IsFlowTab}"
+            Margin="26,0,26,26"
+            RowDefinitions="Auto,*">
+
+            <!--  汇总卡片  -->
+            <UniformGrid
+                ColumnSpacing="10"
+                Columns="4"
+                Grid.Row="0">
+                <Border
+                    Classes="card"
+                    Padding="14,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="hint" Text="全市场流入（亿元）" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Danger}"
+                            Text="{Binding InflowText}" />
+                        <TextBlock Classes="hint" Text="主动买入金额" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Classes="card"
+                    Padding="14,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="hint" Text="全市场流出（亿元）" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Success}"
+                            Text="{Binding OutflowText}" />
+                        <TextBlock Classes="hint" Text="主动卖出金额" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Classes="card"
+                    Padding="14,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="hint" Text="净流入（亿元）" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Danger}"
+                            IsVisible="{Binding IsNetInflow}"
+                            Text="{Binding NetText}" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Success}"
+                            IsVisible="{Binding !IsNetInflow}"
+                            Text="{Binding NetText}" />
+                        <TextBlock
+                            Classes="hint"
+                            Text="{Binding MarketSummaryText}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Classes="card"
+                    Padding="14,10">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="hint" Text="主力净流入（亿元）" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Danger}"
+                            IsVisible="{Binding IsMainNetInflow}"
+                            Text="{Binding MainNetText}" />
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{arc:ArcDesignTokenResource Success}"
+                            IsVisible="{Binding !IsMainNetInflow}"
+                            Text="{Binding MainNetText}" />
+                        <TextBlock Classes="hint" Text="超大单 + 大单" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!--  总览：左侧资金流条形图，右侧板块表  -->
+            <Grid
+                Grid.Row="1"
+                ColumnDefinitions="300,*"
+                ColumnSpacing="8"
+                IsVisible="{Binding IsOverview}"
+                Margin="0,10,0,0">
+
+                <arc:ScrollArea Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10">
+                        <Border
+                            Classes="card"
+                            Padding="12,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="section" Text="净流入板块 TOP 10" />
+                                <ItemsControl
+                                    IsVisible="{Binding HasInflowBars}"
+                                    ItemTemplate="{StaticResource BarRowTemplate}"
+                                    ItemsSource="{Binding TopInflowBars}" />
+                                <TextBlock
+                                    Classes="hint"
+                                    IsVisible="{Binding !HasInflowBars}"
+                                    Text="暂无净流入板块" />
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Classes="card"
+                            Padding="12,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="section" Text="净流出板块 TOP 10" />
+                                <ItemsControl
+                                    IsVisible="{Binding HasOutflowBars}"
+                                    ItemTemplate="{StaticResource BarRowTemplate}"
+                                    ItemsSource="{Binding TopOutflowBars}" />
+                                <TextBlock
+                                    Classes="hint"
+                                    IsVisible="{Binding !HasOutflowBars}"
+                                    Text="暂无净流出板块" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </arc:ScrollArea>
+
+                <Border
+                    Classes="card"
+                    Grid.Column="1">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="16,12,16,4">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="板块资金流（亿元）" />
+                            <TextBlock
+                                Classes="hint"
+                                Grid.Column="1"
+                                Text="点击一行进入板块，查看资金流前 N 名个股"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                        <arc:DataGrid
+                            x:Name="SectorGrid"
+                            Grid.Row="1"
+                            Density="Compact"
+                            ExportFileName="stocknext-fund-flow-sectors"
+                            ExportFormats="All"
+                            ItemsSource="{Binding SectorGridRows}"
+                            Label="板块资金流"
+                            MaxViewportHeight="Infinity"
+                            ShowTotals="False">
+                            <arc:DataGridColumn
+                                Header="板块"
+                                Key="sector"
+                                Width="92" />
+                            <arc:DataGridColumn
+                                Decimals="2"
+                                Header="涨跌%"
+                                Key="change"
+                                Type="Number"
+                                Width="104">
+                                <arc:DataGridColumn.FormatRules>
+                                    <arc:DataGridFormatRule Condition="GreaterThan" Tone="Danger" Value="0" />
+                                    <arc:DataGridFormatRule Condition="LessThan" Tone="Success" Value="0" />
+                                </arc:DataGridColumn.FormatRules>
+                            </arc:DataGridColumn>
+                            <arc:DataGridColumn
+                                Decimals="2"
+                                Header="净流入"
+                                Key="net"
+                                Type="Number"
+                                Width="100">
+                                <arc:DataGridColumn.FormatRules>
+                                    <arc:DataGridFormatRule Bold="True" Condition="GreaterThan" Tone="Danger" Value="0" />
+                                    <arc:DataGridFormatRule Bold="True" Condition="LessThan" Tone="Success" Value="0" />
+                                </arc:DataGridColumn.FormatRules>
+                            </arc:DataGridColumn>
+                            <arc:DataGridColumn
+                                Decimals="2"
+                                Header="主力净流入"
+                                Key="mainNet"
+                                Type="Number"
+                                Width="136">
+                                <arc:DataGridColumn.FormatRules>
+                                    <arc:DataGridFormatRule Condition="GreaterThan" Tone="Danger" Value="0" />
+                                    <arc:DataGridFormatRule Condition="LessThan" Tone="Success" Value="0" />
+                                </arc:DataGridColumn.FormatRules>
+                            </arc:DataGridColumn>
+                            <arc:DataGridColumn
+                                Header="资金龙头"
+                                Key="leader"
+                                Width="118" />
+                        </arc:DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!--  板块详情：前 N 名企业  -->
+            <Grid
+                Grid.Row="1"
+                IsVisible="{Binding IsDetailView}"
+                Margin="0,10,0,0"
+                RowDefinitions="Auto,*">
+
+                <Border
+                    Classes="card"
+                    Grid.Row="0"
+                    Padding="14,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <arc:Button
+                                Command="{Binding CloseSectorCommand}"
+                                Content="← 返回板块列表"
+                                Size="Small"
+                                Variant="Ghost"
+                                VerticalAlignment="Center" />
+                            <StackPanel
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                                <TextBlock
+                                    FontSize="17"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="{Binding SectorHeaderTitle}" />
+                                <arc:Badge
+                                    Content="{Binding SectorDirectionText}"
+                                    Size="Small"
+                                    Tone="{Binding SectorDirectionTone}"
+                                    VerticalAlignment="Center" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    Foreground="{arc:ArcDesignTokenResource Danger}"
+                                    FontWeight="Bold"
+                                    IsVisible="{Binding IsSectorChangeUp}"
+                                    Text="{Binding SectorChangeText}" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    Foreground="{arc:ArcDesignTokenResource Success}"
+                                    FontWeight="Bold"
+                                    IsVisible="{Binding IsSectorChangeDown}"
+                                    Text="{Binding SectorChangeText}" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                    FontWeight="Bold"
+                                    IsVisible="{Binding IsSectorChangeFlat}"
+                                    Text="{Binding SectorChangeText}" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="{Binding SectorStockCountText}"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                                <TextBlock
+                                    Classes="hint"
+                                    Text="前 N 名"
+                                    VerticalAlignment="Center" />
+                                <arc:SegmentedControl SelectedValue="{Binding TopNText, Mode=TwoWay}">
+                                    <arc:SegmentedOption Label="10" Value="10" />
+                                    <arc:SegmentedOption Label="20" Value="20" />
+                                    <arc:SegmentedOption Label="30" Value="30" />
+                                    <arc:SegmentedOption Label="50" Value="50" />
+                                </arc:SegmentedControl>
+                                <arc:Button
+                                    Classes="accent"
+                                    Command="{Binding AnalyzeSectorCommand}"
+                                    Content="分析该板块舆论"
+                                    IsLoading="{Binding IsAnalyzing}"
+                                    Size="Small" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel ItemSpacing="20" LineSpacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="净流入" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Danger}"
+                                    IsVisible="{Binding IsSectorNetInflow}"
+                                    Text="{Binding SectorNetText}" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Success}"
+                                    IsVisible="{Binding !IsSectorNetInflow}"
+                                    Text="{Binding SectorNetText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="主力净流入" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Danger}"
+                                    IsVisible="{Binding IsSectorMainNetInflow}"
+                                    Text="{Binding SectorMainNetText}" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Success}"
+                                    IsVisible="{Binding !IsSectorMainNetInflow}"
+                                    Text="{Binding SectorMainNetText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="流入" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Danger}"
+                                    Text="{Binding SectorInflowText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="流出" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Success}"
+                                    Text="{Binding SectorOutflowText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="净占比" />
+                                <TextBlock
+                                    Classes="body mono"
+                                    FontWeight="Bold"
+                                    Text="{Binding SectorRatioText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Classes="hint" Text="资金龙头" />
+                                <TextBlock
+                                    Classes="body"
+                                    FontWeight="Medium"
+                                    Text="{Binding SectorLeaderText}" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid
+                    Grid.Row="1"
+                    ColumnDefinitions="300,*"
+                    ColumnSpacing="8"
+                    Margin="0,10,0,0">
+                    <arc:ScrollArea Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10">
+                            <Border
+                                Classes="card"
+                                Padding="12,10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="section" Text="净流入前 N 名" />
+                                    <ItemsControl
+                                        IsVisible="{Binding HasSectorInflowBars}"
+                                        ItemTemplate="{StaticResource BarRowTemplate}"
+                                        ItemsSource="{Binding SectorInflowBars}" />
+                                    <TextBlock
+                                        Classes="hint"
+                                        IsVisible="{Binding !HasSectorInflowBars}"
+                                        Text="该板块暂无净流入个股" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Classes="card"
+                                Padding="12,10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="section" Text="净流出前 N 名" />
+                                    <ItemsControl
+                                        IsVisible="{Binding HasSectorOutflowBars}"
+                                        ItemTemplate="{StaticResource BarRowTemplate}"
+                                        ItemsSource="{Binding SectorOutflowBars}" />
+                                    <TextBlock
+                                        Classes="hint"
+                                        IsVisible="{Binding !HasSectorOutflowBars}"
+                                        Text="该板块暂无净流出个股" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </arc:ScrollArea>
+
+                    <Border
+                        Classes="card"
+                        Grid.Column="1">
+                        <Grid RowDefinitions="Auto,*">
+                            <Grid
+                                ColumnDefinitions="*,Auto"
+                                Margin="16,12,16,4">
+                                <TextBlock
+                                    FontSize="14"
+                                    FontWeight="Bold"
+                                    Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                    Text="成分股资金流（按净流入排序，亿元）" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Grid.Column="1"
+                                    Text="流入红 / 流出绿"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                            <arc:DataGrid
+                                Grid.Row="1"
+                                Density="Compact"
+                                ExportFileName="stocknext-fund-flow-sector-stocks"
+                                ExportFormats="All"
+                                ItemsSource="{Binding SectorStockRows}"
+                                Label="板块成分股资金流"
+                                MaxViewportHeight="Infinity"
+                                ShowTotals="False">
+                                <arc:DataGridColumn
+                                    Header="代码"
+                                    Key="code"
+                                    Width="98" />
+                                <arc:DataGridColumn
+                                    Header="名称"
+                                    Key="name"
+                                    Width="92" />
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="涨跌%"
+                                    Key="change"
+                                    Type="Number"
+                                    Width="104">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule Condition="GreaterThan" Tone="Danger" Value="0" />
+                                        <arc:DataGridFormatRule Condition="LessThan" Tone="Success" Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="净流入"
+                                    Key="net"
+                                    Type="Number"
+                                    Width="100">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule Bold="True" Condition="GreaterThan" Tone="Danger" Value="0" />
+                                        <arc:DataGridFormatRule Bold="True" Condition="LessThan" Tone="Success" Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                                <arc:DataGridColumn
+                                    Decimals="2"
+                                    Header="主力净流入"
+                                    Key="mainNet"
+                                    Type="Number"
+                                    Width="136">
+                                    <arc:DataGridColumn.FormatRules>
+                                        <arc:DataGridFormatRule Condition="GreaterThan" Tone="Danger" Value="0" />
+                                        <arc:DataGridFormatRule Condition="LessThan" Tone="Success" Value="0" />
+                                    </arc:DataGridColumn.FormatRules>
+                                </arc:DataGridColumn>
+                            </arc:DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- ================= 舆论与政策分析页签 ================= -->
+        <Grid
+            Grid.Row="2"
+            IsVisible="{Binding IsAnalysisTab}"
+            Margin="26,0,26,26"
+            RowDefinitions="Auto,*">
+
+            <Grid
+                ColumnDefinitions="*,Auto"
+                Grid.Row="0"
+                Margin="0,0,0,10">
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock
+                            Classes="section"
+                            Text="分析对象"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Classes="body"
+                            FontWeight="Medium"
+                            Text="{Binding AnalysisScopeText}"
+                            VerticalAlignment="Center" />
+                        <arc:Badge
+                            Content="{Binding AnalysisSourceText}"
+                            IsVisible="{Binding HasAnalysis}"
+                            Size="Small"
+                            Tone="Neutral" />
+                    </StackPanel>
+                    <TextBlock
+                        Classes="hint"
+                        Text="{Binding AnalysisStatusText}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+                    <arc:Button
+                        Command="{Binding AnalyzeMarketCommand}"
+                        Content="分析全市场"
+                        IsEnabled="{Binding HasSectorScope}"
+                        Size="Small"
+                        Variant="Secondary" />
+                    <arc:Button
+                        Classes="accent"
+                        Command="{Binding AnalyzeCommand}"
+                        Content="抓取资讯并分析"
+                        IsLoading="{Binding IsAnalyzing}"
+                        Size="Small" />
+                </StackPanel>
+            </Grid>
+
+            <Grid
+                Grid.Row="1"
+                ColumnDefinitions="1.1*,*"
+                ColumnSpacing="10">
+                <!--  左：分析结论  -->
+                <Border Classes="card" Grid.Column="0">
+                    <Grid>
+                        <arc:EmptyState
+                            Description="切换到本页会自动抓取过去一周资讯，结合资金流生成舆论情绪、宏观政策、市场主线与风险分析。"
+                            IsVisible="{Binding !HasAnalysis}"
+                            Title="等待分析" />
+                        <arc:ScrollArea
+                            HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding HasAnalysis}">
+                            <StackPanel
+                                Margin="16,14,16,16"
+                                Spacing="10">
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock
+                                                Classes="section"
+                                                Text="舆论情绪"
+                                                VerticalAlignment="Center" />
+                                            <arc:Badge
+                                                Content="{Binding SentimentText}"
+                                                Size="Small"
+                                                Tone="{Binding SentimentTone}" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding SentimentSummary}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="宏观政策分析" />
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding MacroPolicyText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="市场主线与热点" />
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding MarketFocusText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="资金面解读" />
+                                        <TextBlock
+                                            Classes="body"
+                                            Text="{Binding FlowViewText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border
+                                    Classes="panel"
+                                    Padding="14,12">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="风险提示" />
+                                        <TextBlock
+                                            Classes="hint"
+                                            Text="{Binding RisksText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </arc:ScrollArea>
+                    </Grid>
+                </Border>
+
+                <!--  右：重点出处 + 过去一周资讯  -->
+                <Border
+                    Classes="card"
+                    Grid.Column="1">
+                    <Grid
+                        Margin="12,10,12,12"
+                        RowDefinitions="Auto,Auto,Auto,*">
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="4,2,4,6">
+                            <TextBlock
+                                Classes="section"
+                                Text="重点出处"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="hint"
+                                Grid.Column="1"
+                                Text="点击可跳转原文"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Grid.Row="1" MaxHeight="190">
+                            <arc:EmptyState
+                                Description="分析完成后列出引用到的新闻出处。"
+                                IsVisible="{Binding !HasCitations}"
+                                Title="暂无引用" />
+                            <arc:ScrollArea
+                                HorizontalScrollBarVisibility="Disabled"
+                                IsVisible="{Binding HasCitations}">
+                                <ItemsControl
+                                    ItemTemplate="{StaticResource CitationRowTemplate}"
+                                    ItemsSource="{Binding Citations}" />
+                            </arc:ScrollArea>
+                        </Grid>
+
+                        <Grid
+                            Grid.Row="2"
+                            ColumnDefinitions="*,Auto"
+                            Margin="4,8,4,6">
+                            <TextBlock
+                                Classes="section"
+                                Text="过去一周资讯"
+                                VerticalAlignment="Center" />
+                            <StackPanel
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                                <arc:SegmentedControl SelectedValue="{Binding NewsFilter, Mode=TwoWay}">
+                                    <arc:SegmentedOption Label="全部" Value="all" />
+                                    <arc:SegmentedOption Label="政策" Value="policy" />
+                                    <arc:SegmentedOption Label="市场" Value="market" />
+                                    <arc:SegmentedOption Label="板块" Value="sector" />
+                                </arc:SegmentedControl>
+                                <arc:Button
+                                    Command="{Binding AnalyzeCommand}"
+                                    Content="刷新资讯"
+                                    IsLoading="{Binding IsNewsBusy}"
+                                    Size="Small"
+                                    Variant="Ghost" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="3">
+                            <arc:EmptyState
+                                Description="{Binding NewsStatusText}"
+                                IsVisible="{Binding !HasNews}"
+                                Title="暂无资讯" />
+                            <ListBox
+                                ItemContainerTheme="{StaticResource PlainListItemTheme}"
+                                ItemTemplate="{StaticResource NewsRowTemplate}"
+                                ItemsSource="{Binding FilteredNews}"
+                                IsVisible="{Binding HasNews}"
+                                SelectionMode="Single" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using StockNext.Services;
 using StockNext.ViewModels;
 using TKCode.Arc;
 
@@ -11,5 +12,6 @@ public partial class MainWindow : ArcWindow
     {
         InitializeComponent();
         DataContext = App.Services.GetRequiredService<MainViewModel>();
+        ToastService.Attach(this);
     }
 }

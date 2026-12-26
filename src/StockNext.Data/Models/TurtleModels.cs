@@ -11,13 +11,13 @@ public sealed class PriceBar
     public double Volume { get; set; }
 }
 
-/// <summary>turtle_history.py 的输出（或演示数据回退）。</summary>
+/// <summary>turtle_history.py 的输出（实时前复权日线）。</summary>
 public sealed class TurtlePriceSeries
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    /// <summary>tkshare / akshare / demo</summary>
-    public string Source { get; set; } = "demo";
+    /// <summary>tushare / tkshare / akshare / unavailable</summary>
+    public string Source { get; set; } = string.Empty;
     public string Adjust { get; set; } = "qfq";
     public string Note { get; set; } = string.Empty;
     public List<PriceBar> Bars { get; set; } = [];
@@ -149,7 +149,7 @@ public sealed class TurtleAnalysis
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Source { get; set; } = "demo";
+    public string Source { get; set; } = string.Empty;
     public string Adjust { get; set; } = "qfq";
     public DateTime AsOf { get; set; } = DateTime.Now;
     public double Capital { get; set; } = 1_000_000;

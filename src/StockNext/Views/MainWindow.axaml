@@ -6,6 +6,7 @@
     MinWidth="1040"
     Title="StockNext · 策略选股助手"
     Width="1180"
+    WindowState="Maximized"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="820"
     d:DesignWidth="1400"
@@ -67,6 +68,7 @@
             HorizontalAlignment="Left"
             IsEnabled="{Binding !IsPageBusy}"
             SelectedKey="{Binding SidebarSelectedKey, Mode=TwoWay}"
+            TrailingPlacement="End"
             x:Name="Nav">
             <arc:Sidebar.Header>
                 <StackPanel
@@ -104,13 +106,41 @@
                     CommandParameter="dashboard"
                     Icon="{x:Static arc:ArcIcons.ChartLine}"
                     Key="dashboard"
-                    Label="市场总览" />
+                    Label="市场总览">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="市场总览 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="dashboard"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="screener"
                     Icon="{x:Static arc:ArcIcons.Filter}"
                     Key="screener"
-                    Label="条件选股" />
+                    Label="条件选股">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="条件选股 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="screener"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
             </arc:SidebarSection>
 
             <arc:SidebarSection>
@@ -119,37 +149,161 @@
                     CommandParameter="strategy"
                     Icon="{x:Static arc:ArcIcons.GitBranch}"
                     Key="strategy"
-                    Label="策略工作台" />
+                    Label="策略工作台">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="策略工作台 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="strategy"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="ai"
                     Icon="{x:Static arc:ArcIcons.Sparkles}"
                     Key="ai"
-                    Label="AI 投研" />
+                    Label="AI 投研">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="AI 投研 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="ai"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="sector"
                     Icon="{x:Static arc:ArcIcons.Layers}"
                     Key="sector"
-                    Label="板块图谱" />
+                    Label="板块图谱">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="板块图谱 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="sector"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="flow"
+                    Icon="{x:Static arc:ArcIcons.ArrowDownUp}"
+                    Key="flow"
+                    Label="资金流向">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="资金流向 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="flow"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="filing"
                     Icon="{x:Static arc:ArcIcons.BookOpen}"
                     Key="filing"
-                    Label="财报研读" />
+                    Label="财报研读">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="财报研读 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="filing"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="turtle"
                     Icon="{x:Static arc:ArcIcons.TrendingUp}"
                     Key="turtle"
-                    Label="海龟法则" />
+                    Label="海龟法则">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="海龟法则 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="turtle"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="profile"
+                    Icon="{x:Static arc:ArcIcons.Search}"
+                    Key="profile"
+                    Label="个股档案">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="个股档案 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="profile"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
                     CommandParameter="reports"
                     Icon="{x:Static arc:ArcIcons.FileText}"
                     Key="reports"
-                    Label="报告中心" />
+                    Label="报告中心">
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="报告中心 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="reports"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
+                </arc:SidebarItem>
             </arc:SidebarSection>
 
             <arc:SidebarSection>
@@ -167,6 +321,19 @@
                             Stretch="Uniform"
                             Width="16" />
                     </arc:SidebarItem.Icon>
+                    <arc:SidebarItem.TrailingIcon>
+                        <arc:Button
+                            AutomationProperties.Name="Python 脚本 使用说明"
+                            Classes="sidebar-help"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageHelpCommand}"
+                            CommandParameter="scripts"
+                            ToolTip.Tip="使用说明">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.CircleHelp}"
+                                Size="15"
+                                StrokeThickness="1.6" />
+                        </arc:Button>
+                    </arc:SidebarItem.TrailingIcon>
                 </arc:SidebarItem>
                 <arc:SidebarItem
                     Command="{Binding NavigateCommand}"
@@ -216,6 +383,9 @@
             <views:SectorView
                 DataContext="{Binding Sector}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsSectorPage}" />
+            <views:MoneyFlowView
+                DataContext="{Binding Flow}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsFlowPage}" />
             <views:AiView
                 DataContext="{Binding Ai}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAiPage}" />
@@ -225,6 +395,9 @@
             <views:TurtleView
                 DataContext="{Binding Turtle}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsTurtlePage}" />
+            <views:ProfileView
+                DataContext="{Binding Profile}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsProfilePage}" />
             <views:ReportsView
                 DataContext="{Binding ReportsPage}"
                 IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsReportsPage}" />
@@ -267,5 +440,56 @@
                 </Border>
             </Border>
         </Grid>
+
+        <!--  侧栏「使用说明」：按页面弹出说明面板  -->
+        <arc:Dialog
+            Description="{Binding HelpSummary}"
+            IsOpen="{Binding IsHelpOpen, Mode=TwoWay}"
+            Size="Large"
+            Title="{Binding HelpTitle}">
+            <arc:ScrollArea
+                HorizontalScrollBarVisibility="Disabled"
+                MaxHeight="420">
+                <ItemsControl ItemsSource="{Binding HelpSections}" Margin="0,0,8,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HelpSection">
+                            <StackPanel Margin="0,0,0,14" Spacing="4">
+                                <TextBlock
+                                    Classes="body"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding Heading}" />
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock
+                                                Classes="body"
+                                                Margin="0,1"
+                                                Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                                Text="{Binding StringFormat='· {0}'}"
+                                                TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </arc:ScrollArea>
+            <arc:Dialog.Actions>
+                <arc:Button
+                    Command="{Binding ClosePageHelpCommand}"
+                    Content="知道了"
+                    Variant="Primary" />
+            </arc:Dialog.Actions>
+        </arc:Dialog>
+
+        <!--  全局消息提示：右上角弹出操作结果（Arc Toast），浮在页面之上  -->
+        <arc:ToastStack
+            Grid.ColumnSpan="2"
+            Duration="0:0:6"
+            Margin="0,10,0,0"
+            Position="BottomRight"
+            VerticalAlignment="Top"
+            ZIndex="100" />
     </Grid>
 </arc:ArcWindow>

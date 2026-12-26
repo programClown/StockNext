@@ -11,9 +11,10 @@ public static class ReportBuilder
 
     private static string SourceLabel(string? source) => source switch
     {
-        "tushare" => "Tushare Pro 实时行情",
+        "tushare" => "Tushare 日线 + 腾讯实时行情",
+        "sina" => "新浪实时行情",
         "cache" => "上次缓存的本地行情",
-        "demo" => "内置演示数据",
+        "unavailable" => "实时数据不可用",
         _ => "Python 实时行情"
     };
 
@@ -22,7 +23,8 @@ public static class ReportBuilder
         var md = new StringBuilder();
         md.AppendLine($"# 市场复盘 · {snapshot.AsOf:yyyy-MM-dd HH:mm}");
         md.AppendLine();
-        md.AppendLine($"> 数据来源：{SourceLabel(snapshot.Source)} · 生成时间 {snapshot.AsOf:yyyy-MM-dd HH:mm}");
+        md.AppendLine($"> 数据来源：{SourceLabel(snapshot.Source)} · 生成时间 {snapshot.AsOf:yyyy-MM-dd HH:mm}" +
+                      (string.IsNullOrWhiteSpace(snapshot.Note) ? string.Empty : $" · {snapshot.Note}"));
         md.AppendLine();
         md.AppendLine("## 指数与情绪");
         md.AppendLine();
@@ -128,7 +130,7 @@ public static class ReportBuilder
         md.AppendLine("## 风险提示");
         md.AppendLine();
         md.AppendLine("- 命中结果是按规则排序的候选池，不等于买入名单；请结合公告、财报与仓位管理复核。");
-        md.AppendLine("- 演示数据仅用于验证流程；接入实时行情后请确认数据更新时间与复权口径。");
+        md.AppendLine("- 结果基于实时行情筛选；交易前请确认数据更新时间与复权口径。");
         md.AppendLine("- 本报告由规则引擎生成，不构成投资建议。");
         md.AppendLine();
 
@@ -288,6 +290,217 @@ public static class ReportBuilder
         return (title, a.Summary, md.ToString());
     }
 
+    // ================================================================== 财报 N 年环比报告
+
+    public static (string Title, string Summary, string Markdown) FilingYoyReport(FilingYoyAnalysis a)
+    {
+        var md = new StringBuilder();
+        md.AppendLine($"# 财报近 {a.Years} 年环比 · {a.Name}（{a.Code}）");
+        md.AppendLine();
+        md.AppendLine($"> 数据来源：{a.SourceLabel} · 展示区间 {a.StartPeriod} ～ {a.EndPeriod}（{a.Rows.Count} 个年度）· 生成时间 {a.GeneratedAt:yyyy-MM-dd HH:mm}");
+        md.AppendLine();
+        md.AppendLine($"## 规则判断：{a.Verdict}");
+        md.AppendLine();
+        md.AppendLine(a.Summary);
+        md.AppendLine();
+        md.AppendLine("## 规模与现金流逐年环比");
+        md.AppendLine();
+        md.AppendLine("| 年度 | 营业总收入（亿） | 营收环比 | 归母净利润（亿） | 净利环比 | 扣非净利润（亿） | 扣非环比 | 经营现金流（亿） | 现金流环比 | 总资产（亿） | 总资产环比 | 归母净资产（亿） | 净资产环比 |");
+        md.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        foreach (var r in a.Rows)
+            md.AppendLine($"| {r.Year} | {Yi(r.TotalRevenue)} | {SignedPct(r.RevenueYoyPct)} | {Yi(r.AttributableNetProfit)} | {SignedPct(r.NetProfitYoyPct)} | {Yi(r.DeductedNetProfit)} | {SignedPct(r.DeductedNetProfitYoyPct)} | {Yi(r.OperatingCashFlow)} | {SignedPct(r.OperatingCashFlowYoyPct)} | {Yi(r.TotalAssets)} | {SignedPct(r.TotalAssetsYoyPct)} | {Yi(r.ParentEquity)} | {SignedPct(r.ParentEquityYoyPct)} |");
+        md.AppendLine();
+        md.AppendLine("## 盈利质量与结构");
+        md.AppendLine();
+        md.AppendLine("| 年度 | 货币资金（亿） | 货币资金环比 | 存货（亿） | 存货环比 | 毛利率 | 毛利率变动（百分点） | 净利率 | ROE | 资产负债率 | 经营现金流/净利润 | 每股收益（元） |");
+        md.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        foreach (var r in a.Rows)
+            md.AppendLine($"| {r.Year} | {Yi(r.MonetaryFunds)} | {SignedPct(r.MonetaryFundsYoyPct)} | {Yi(r.Inventory)} | {SignedPct(r.InventoryYoyPct)} | {PctOne(r.GrossMarginPct)} | {SignedPoints(r.GrossMarginChange)} | {PctOne(r.NetMarginPct)} | {PctOne(r.RoePct)} | {PctOne(r.DebtRatioPct)} | {Num2(r.CashQuality)} | {Num2(r.BasicEps)} |");
+        md.AppendLine();
+        md.AppendLine("## N 年累计与年复合增长率");
+        md.AppendLine();
+        md.AppendLine("| 指标 | 区间累计 | 年复合（CAGR） |");
+        md.AppendLine("|---|---:|---:|");
+        md.AppendLine($"| 营业总收入 | {SignedPct(a.RevenuePeriodChangePct)} | {SignedPct(a.RevenueCagrPct)} |");
+        md.AppendLine($"| 归母净利润 | {SignedPct(a.NetProfitPeriodChangePct)} | {SignedPct(a.NetProfitCagrPct)} |");
+        md.AppendLine($"| 经营现金流净额 | {SignedPct(a.OperatingCashFlowPeriodChangePct)} | {SignedPct(a.OperatingCashFlowCagrPct)} |");
+        md.AppendLine();
+        md.AppendLine("## 数据与口径说明");
+        md.AppendLine();
+        md.AppendLine($"- 数据来源：{a.SourceLabel}；取最近 {a.Years + 1} 个年度（12-31 报告期）计算，多取一年用于计算最早展示年度的环比。");
+        md.AppendLine("- 环比 = 本年较上年的变化率（年度口径下与同比一致；上年为负时按绝对值计算）；N 年累计与年复合增长率按展示区间首尾年度计算。");
+        md.AppendLine("- 本功能数值为公开年度财报的通用口径（合并报表），与本地 PDF 按《手把手教你读财报》提取的数字可能存在细微差异，请以年报原表为准。");
+        if (!string.IsNullOrWhiteSpace(a.Note))
+            md.AppendLine($"- 数据源备注：{a.Note}");
+        md.AppendLine("- 规则判断只根据营收与归母净利润的环比 / 年复合方向划分，不构成买入或卖出评级，也不预测未来。");
+        md.AppendLine();
+
+        var title = $"财报近 {a.Years} 年环比 · {a.Name}（{a.Code}）";
+        var summary = $"{a.Name}（{a.Code}）近 {a.Years} 年：营收年复合 {SignedPct(a.RevenueCagrPct)}，归母净利润年复合 {SignedPct(a.NetProfitCagrPct)} · {a.Verdict}";
+        return (title, summary, md.ToString());
+    }
+
+    private static string SignedPct(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string SignedPoints(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture);
+
+    private static string PctOne(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string Num2(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("0.00", CultureInfo.InvariantCulture);
+
+    // ================================================================== 个股档案报告
+
+    public static (string Title, string Summary, string Markdown) ProfileReport(ProfileAnalysis a)
+    {
+        var md = new StringBuilder();
+        var o = a.Options;
+        md.AppendLine($"# 个股档案 · {a.Name}（{a.Code}）");
+        md.AppendLine();
+        md.AppendLine($"> 数据来源：{SourceLabel(a.Source)}（{a.Source}，{a.Adjust}）· 日线区间 {a.FirstDate} ～ {a.LastDate}（{a.BarCount} 根）· 生成时间 {a.AsOf:yyyy-MM-dd HH:mm}");
+        md.AppendLine();
+        md.AppendLine($"## 结论：{a.Verdict}");
+        md.AppendLine();
+        md.AppendLine(a.Summary);
+        md.AppendLine();
+        md.AppendLine("> 说明：形态统计只描述历史事实与规则筛选，不预测未来，也不构成投资建议。");
+        md.AppendLine();
+
+        md.AppendLine("## F10 简况");
+        md.AppendLine();
+        md.AppendLine("| 项目 | 内容 |");
+        md.AppendLine("|---|---|");
+        foreach (var fact in a.Facts)
+            md.AppendLine($"| {Cell(fact.Label)} | {Cell(fact.Value)} |");
+        md.AppendLine();
+
+        md.AppendLine("## 历史高低点与当前位置");
+        md.AppendLine();
+        md.AppendLine("| 极值 | 价格（元） | 日期 | 最新价相对该点 |");
+        md.AppendLine("|---|---:|---|---:|");
+        foreach (var e in new[] { a.LowestClose, a.LowestLow, a.HighestClose, a.HighestHigh })
+            md.AppendLine($"| {e.Label} | {e.Price:N2} | {e.Date} | {Signed(e.FromNowPct)}% |");
+        md.AppendLine();
+        md.AppendLine($"- 当前历史分位：**{a.HistoricPercentile:0.0}%**（最新收盘在全部历史收盘中的位置）；区间位置：**{a.RangePosition:0.0}%**（0% = 历史最低，100% = 历史最高）。");
+        md.AppendLine();
+
+        var windowLabel = a.YearLows.Count > 0 ? string.Join(" / ", a.YearLows.Select(y => y.Years)) : o.NearYears.ToString(CultureInfo.InvariantCulture);
+        md.AppendLine($"## 近 n 年股价低位（近 {windowLabel} 年）");
+        md.AppendLine();
+        if (a.YearLows.Count == 0)
+        {
+            md.AppendLine("_数据不足，无法计算近 n 年低位。_");
+        }
+        else
+        {
+            md.AppendLine("| 区间 | 起始日 | 最低收盘 | 最低日 | 盘中最低 | 最高收盘 | 当前区间分位 | 距最低 | 距最高 | 是否低位 |");
+            md.AppendLine("|---|---|---:|---|---:|---:|---:|---:|---:|---|");
+            foreach (var y in a.YearLows)
+                md.AppendLine($"| {y.Label}（{y.Bars} 根） | {y.StartDate} | {y.LowClose:N2} | {y.LowCloseDate} | {y.LowPrice:N2} | {y.HighClose:N2} | {y.CurrentPercentile:0.0}% | {Signed(y.FromLowPct)}% | {Signed(y.FromHighPct)}% | {(y.InLowZone ? "是（≤ 20%）" : "—")} |");
+            md.AppendLine();
+            md.AppendLine("> 区间按自然年回看（起点取不早于最新交易日 − n 年的第一根日 K）；当前区间分位 = 最新收盘在该区间全部收盘中的分位；距最低 / 距最高为最新收盘相对区间最低 / 最高收盘的涨跌幅。");
+        }
+
+        md.AppendLine();
+        md.AppendLine("## 区间表现与波动");
+        md.AppendLine();
+        md.AppendLine("| 指标 | 数值 | 备注 |");
+        md.AppendLine("|---|---|---|");
+        foreach (var stat in a.Stats)
+            md.AppendLine($"| {Cell(stat.Label)} | {Cell(stat.Value)} | {Cell(stat.Note)} |");
+        md.AppendLine();
+
+        md.AppendLine($"## 连续上涨 / 连续下跌（≥ {o.StreakMinDays} 天，按收盘价逐日比较）");
+        md.AppendLine();
+        if (a.Streaks.Count == 0)
+        {
+            md.AppendLine($"_没有连续 {o.StreakMinDays} 天以上的上涨或下跌区间。_");
+        }
+        else
+        {
+            md.AppendLine("| 方向 | 天数 | 起始日 | 结束日 | 起点价 | 终点价 | 区间涨跌 | 延续至今 |");
+            md.AppendLine("|---|---:|---|---|---:|---:|---:|---|");
+            foreach (var s in a.Streaks.Take(30))
+                md.AppendLine($"| {(s.Kind == "up" ? "连涨" : "连跌")} | {s.Days} | {s.StartDate} | {s.EndDate} | {s.StartPrice:N2} | {s.EndPrice:N2} | {Signed(s.ChangePct)}% | {(s.IsCurrent ? "是" : "—")} |");
+            md.AppendLine();
+            md.AppendLine($"> 共 {a.Streaks.Count} 段满足条件，上表按天数从长到短列出前 {Math.Min(30, a.Streaks.Count)} 段。");
+        }
+
+        md.AppendLine();
+        md.AppendLine($"## 横盘区间（收盘价振幅 ≤ {o.FlatAmplitudePct:0.##}%，持续 ≥ {o.FlatMinDays} 天）");
+        md.AppendLine();
+        if (a.FlatRanges.Count == 0)
+        {
+            md.AppendLine("_没有满足条件的横盘区间。_");
+        }
+        else
+        {
+            md.AppendLine("| 起始日 | 结束日 | 天数 | 最低收盘 | 最高收盘 | 中枢 | 振幅 | 日均成交量 | 延续至今 |");
+            md.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---|");
+            foreach (var f in a.FlatRanges.Take(20))
+                md.AppendLine($"| {f.StartDate} | {f.EndDate} | {f.Days} | {f.Low:N2} | {f.High:N2} | {f.Center:N2} | {f.AmplitudePct:0.0}% | {f.AvgVolume:N0} | {(f.IsCurrent ? "是" : "—")} |");
+            md.AppendLine();
+            md.AppendLine($"> 共 {a.FlatRanges.Count} 段（互不重叠，按天数从长到短）；当前已连续横盘 {a.CurrentFlatDays} 天。");
+        }
+
+        md.AppendLine();
+        md.AppendLine($"## 低位横盘（≥ {o.LowBaseMinMonths} 个月，振幅 ≤ {o.LowBaseAmplitudePct:0.##}%，区间均价分位 ≤ {o.LowBaseMaxPercentile:0}%）");
+        md.AppendLine();
+        if (a.LowBases.Count == 0)
+        {
+            md.AppendLine("_没有发现满足条件的低位横盘区间，可放宽月数或振幅阈值后重新分析。_");
+        }
+        else
+        {
+            md.AppendLine("| 起始日 | 结束日 | 月数 | 交易日 | 区间最低 | 区间最高 | 均价 | 振幅 | 均价分位 | 延续至今 |");
+            md.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---|");
+            foreach (var b in a.LowBases)
+                md.AppendLine($"| {b.StartDate} | {b.EndDate} | {b.Months:0.0} | {b.Days} | {b.Low:N2} | {b.High:N2} | {b.AvgPrice:N2} | {b.AmplitudePct:0.0}% | {b.Percentile:0.0}% | {(b.IsCurrent ? "是" : "—")} |");
+        }
+
+        md.AppendLine();
+        md.AppendLine("## 成交密集区（关键价位）");
+        md.AppendLine();
+        if (a.Levels.Count == 0)
+        {
+            md.AppendLine("_数据不足，未计算成交密集区。_");
+        }
+        else
+        {
+            md.AppendLine("| 价格区间（元） | 中枢 | 成交量占比 | 最新价相对中枢 | 角色 |");
+            md.AppendLine("|---|---:|---:|---:|---|");
+            foreach (var level in a.Levels)
+                md.AppendLine($"| {level.PriceRange} | {level.Center:N2} | {level.VolumeSharePct:0.0}% | {Signed(level.DistancePct)}% | {level.Role} |");
+        }
+
+        md.AppendLine();
+        md.AppendLine("## 计算口径");
+        md.AppendLine();
+        md.AppendLine("- 全部基于前复权日线；连续上涨 / 下跌按收盘价逐日比较（收盘价高于前一日记上涨，低于记下跌，持平中断）。");
+        md.AppendLine("- 横盘区间：连续交易日内收盘价最高与最低之差 ÷ 最低收盘 ≤ 阈值；按天数从长到短列出互不重叠的区间。");
+        md.AppendLine("- 低位横盘：区间持续 ≥ 设定月数（按每月 20.44 个交易日折算）、振幅 ≤ 阈值，且区间均价在全部历史收盘中的分位 ≤ 设定上限。");
+        md.AppendLine("- 历史分位：全部历史收盘中 ≤ 最新收盘的样本占比；区间位置按盘中最低–最高线性折算。");
+        md.AppendLine("- 近 n 年股价低位：按自然年回看（最新交易日 − n 年），给出区间最低 / 最高收盘与盘中最低、当前区间分位、距最低 / 距最高；区间分位 ≤ 20% 记为「低位」。");
+        md.AppendLine("- 成交密集区：用典型价（高 + 低 + 收）÷ 3 把成交量分到 24 个价格档，取成交量最大的 3 个不相邻档位。");
+        md.AppendLine("- 年化波动率：日收益率样本标准差 × √250；历史最大回撤按收盘价的运行最高点回撤计算。");
+        md.AppendLine("- 本报告由规则引擎生成，不构成投资建议；F10 简况以数据源为准，交易前请复核公告与财报。");
+        md.AppendLine();
+
+        var title = $"个股档案 · {a.Name}（{a.Code}）· {a.AsOf:MM-dd HH:mm}";
+        var lowBaseText = a.LowBases.Count > 0 ? $"最长低位横盘 {a.LowBases[0].Months:0.0} 个月" : "无低位横盘";
+        var summary = $"{a.Name}（{a.Code}）{a.Verdict} · 历史分位 {a.HistoricPercentile:0.0}% · 最低 {a.LowestClose.Price:N2} / 最高 {a.HighestClose.Price:N2} · {lowBaseText}";
+        return (title, summary, md.ToString());
+    }
+
+    private static string Cell(string text) => string.IsNullOrWhiteSpace(text) ? "—" : text.Replace("|", "/").Replace("\r", " ").Replace("\n", " ");
+
     // ================================================================== 海龟交易法则报告
 
     public static (string Title, string Summary, string Markdown) TurtleReport(TurtleAnalysis a)
@@ -295,7 +508,7 @@ public static class ReportBuilder
         var md = new StringBuilder();
         md.AppendLine($"# 海龟交易法则分析 · {a.Name}（{a.Code}）");
         md.AppendLine();
-        md.AppendLine($"> 规则来源：《海龟交易法则》（柯蒂斯·费思）原版海龟交易法则与第十章海龟式交易系统 · 生成时间 {a.AsOf:yyyy-MM-dd HH:mm} · 数据来源：{(a.Source == "demo" ? "内置演示数据" : SourceLabel(a.Source))}（{a.Source}，{a.Adjust}）");
+        md.AppendLine($"> 规则来源：《海龟交易法则》（柯蒂斯·费思）原版海龟交易法则与第十章海龟式交易系统 · 生成时间 {a.AsOf:yyyy-MM-dd HH:mm} · 数据来源：{SourceLabel(a.Source)}（{a.Source}，{a.Adjust}）");
         md.AppendLine();
         md.AppendLine($"## 结论：{a.Verdict}");
         md.AppendLine();

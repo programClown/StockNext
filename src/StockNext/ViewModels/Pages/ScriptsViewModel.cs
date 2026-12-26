@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StockNext.Data.Models;
 using StockNext.Data.Services;
+using StockNext.Services;
 using StockNext.Storage;
 
 namespace StockNext.ViewModels.Pages;
@@ -118,11 +119,13 @@ public partial class ScriptsViewModel : ObservableObject
             await LoadDependenciesAsync().ConfigureAwait(true);
             StatusText = "依赖安装完成。";
             AppendLog("> 完成");
+            ToastService.Success("Python 环境配置完成");
         }
         catch (Exception ex)
         {
             StatusText = $"配置失败：{ex.Message}";
             AppendLog("!! " + ex.Message);
+            ToastService.Error("Python 环境配置失败", ex.Message);
         }
         finally
         {
@@ -180,11 +183,13 @@ public partial class ScriptsViewModel : ObservableObject
             ApplyStatus(status);
             await LoadDependenciesAsync().ConfigureAwait(true);
             StatusText = "缺失依赖已处理。";
+            ToastService.Success("缺失依赖已处理");
         }
         catch (Exception ex)
         {
             StatusText = $"安装失败：{ex.Message}";
             AppendLog("!! " + ex.Message);
+            ToastService.Error("安装缺失依赖失败", ex.Message);
         }
         finally
         {
@@ -206,11 +211,13 @@ public partial class ScriptsViewModel : ObservableObject
             ApplyStatus(status);
             await LoadDependenciesAsync().ConfigureAwait(true);
             StatusText = "依赖已更新到 requirements.txt 要求的最新版本。";
+            ToastService.Success("依赖已更新");
         }
         catch (Exception ex)
         {
             StatusText = $"更新失败：{ex.Message}";
             AppendLog("!! " + ex.Message);
+            ToastService.Error("更新依赖失败", ex.Message);
         }
         finally
         {
@@ -237,11 +244,16 @@ public partial class ScriptsViewModel : ObservableObject
             var result = await _data.RunUserScriptAsync(target.FileName, progress).ConfigureAwait(true);
             AppendLog(result.Succeeded ? "> 脚本结束（exit 0）" : $"!! 脚本失败：{result.Error}");
             StatusText = result.Succeeded ? "脚本运行完成。" : $"脚本失败：{result.Error}";
+            if (result.Succeeded)
+                ToastService.Success("脚本运行完成", target.FileName);
+            else
+                ToastService.Error("脚本运行失败", result.Error);
         }
         catch (Exception ex)
         {
             StatusText = $"运行失败：{ex.Message}";
             AppendLog("!! " + ex.Message);
+            ToastService.Error("脚本运行失败", ex.Message);
         }
         finally
         {
@@ -260,7 +272,7 @@ public partial class ScriptsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenScriptsFolder() => OpenFolder(StoragePaths.Scripts);
+    private void OpenScriptsFolder() => OpenFolder(StoragePaths.BundledScripts);
 
     [RelayCommand]
     private void OpenDataFolder() => OpenFolder(StoragePaths.Root);
@@ -289,10 +301,12 @@ public partial class ScriptsViewModel : ObservableObject
         {
             StoragePaths.Ensure();
             Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            ToastService.Info("已打开目录", path);
         }
         catch (Exception ex)
         {
             StatusText = $"打开目录失败：{ex.Message}";
+            ToastService.Error("打开目录失败", ex.Message);
         }
     }
 }

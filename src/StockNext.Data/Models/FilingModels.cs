@@ -242,6 +242,101 @@ public sealed class FilingImportantFlags
     public string DirectorsCannotGuarantee { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// N 年环比：一个年度（12-31 报告期）的原始财务数据，来自 Tushare Pro 或新浪财经；
+/// 金额单位为元，比率字段为百分数（如 91.18 表示 91.18%）。
+/// </summary>
+public sealed class FilingYearRaw
+{
+    /// <summary>报告期，如 20251231。</summary>
+    public string Period { get; set; } = string.Empty;
+    public double? TotalRevenue { get; set; }
+    public double? NetProfit { get; set; }
+    public double? AttributableNetProfit { get; set; }
+    public double? DeductedNetProfit { get; set; }
+    public double? OperatingCashFlow { get; set; }
+    public double? TotalAssets { get; set; }
+    public double? ParentEquity { get; set; }
+    public double? MonetaryFunds { get; set; }
+    public double? Inventory { get; set; }
+    public double? BasicEps { get; set; }
+    public double? GrossMarginPct { get; set; }
+    public double? NetMarginPct { get; set; }
+    public double? RoePct { get; set; }
+    public double? DebtRatioPct { get; set; }
+}
+
+/// <summary>个股年度财务序列（filing_yoy.py 输出）；Rows 按报告期升序，最多 years + 1 个年度。</summary>
+public sealed class FilingYearSeries
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int Years { get; set; }
+    /// <summary>tushare / sina / unavailable</summary>
+    public string Source { get; set; } = string.Empty;
+    public string Note { get; set; } = string.Empty;
+    public List<FilingYearRaw> Rows { get; set; } = [];
+}
+
+/// <summary>N 年环比分析中的一年：年度数据 + 与上一年的环比。</summary>
+public sealed class FilingYoyRow
+{
+    public int Year { get; set; }
+    public string Period { get; set; } = string.Empty;
+    public double? TotalRevenue { get; set; }
+    /// <summary>营业总收入环比（%）。</summary>
+    public double? RevenueYoyPct { get; set; }
+    public double? AttributableNetProfit { get; set; }
+    public double? NetProfitYoyPct { get; set; }
+    public double? DeductedNetProfit { get; set; }
+    public double? DeductedNetProfitYoyPct { get; set; }
+    public double? OperatingCashFlow { get; set; }
+    public double? OperatingCashFlowYoyPct { get; set; }
+    public double? TotalAssets { get; set; }
+    public double? TotalAssetsYoyPct { get; set; }
+    public double? ParentEquity { get; set; }
+    public double? ParentEquityYoyPct { get; set; }
+    public double? MonetaryFunds { get; set; }
+    public double? MonetaryFundsYoyPct { get; set; }
+    public double? Inventory { get; set; }
+    public double? InventoryYoyPct { get; set; }
+    public double? GrossMarginPct { get; set; }
+    /// <summary>毛利率较上年变动（百分点）。</summary>
+    public double? GrossMarginChange { get; set; }
+    public double? NetMarginPct { get; set; }
+    public double? RoePct { get; set; }
+    public double? DebtRatioPct { get; set; }
+    public double? BasicEps { get; set; }
+    /// <summary>经营活动现金流净额 ÷ 净利润（倍）。</summary>
+    public double? CashQuality { get; set; }
+}
+
+/// <summary>财报近 N 年环比分析结果（含区间累计、年复合与规则判断）。</summary>
+public sealed class FilingYoyAnalysis
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int Years { get; set; }
+    public string Source { get; set; } = string.Empty;
+    public string SourceLabel { get; set; } = string.Empty;
+    public DateTime GeneratedAt { get; set; } = DateTime.Now;
+    public string StartPeriod { get; set; } = string.Empty;
+    public string EndPeriod { get; set; } = string.Empty;
+    public string Note { get; set; } = string.Empty;
+    /// <summary>按年度从新到旧排列。</summary>
+    public List<FilingYoyRow> Rows { get; set; } = [];
+    public double? RevenuePeriodChangePct { get; set; }
+    public double? RevenueCagrPct { get; set; }
+    public double? NetProfitPeriodChangePct { get; set; }
+    public double? NetProfitCagrPct { get; set; }
+    public double? OperatingCashFlowPeriodChangePct { get; set; }
+    public double? OperatingCashFlowCagrPct { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    /// <summary>good / warn / info</summary>
+    public string VerdictTone { get; set; } = "info";
+    public string Summary { get; set; } = string.Empty;
+}
+
 /// <summary>一份财报的完整提取与按书分析结果；整份 JSON 落入 SQLite。</summary>
 public sealed class FilingAnalysis
 {

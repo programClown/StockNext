@@ -20,22 +20,39 @@
                 <TextBlock Classes="title" Text="AI 投研" />
                 <TextBlock Classes="hint" Text="{Binding StatusText}" />
             </StackPanel>
-            <arc:Badge
+            <StackPanel
                 Grid.Column="1"
-                Content="{Binding SourceText}"
-                Size="Small"
-                Tone="Info"
-                VerticalAlignment="Center" />
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center">
+                <arc:Button
+                    Classes="segment"
+                    Classes.selected="{Binding IsDeepSeekProvider}"
+                    Command="{Binding SwitchProviderCommand}"
+                    CommandParameter="deepseek"
+                    Content="DeepSeek API" />
+                <arc:Button
+                    Classes="segment"
+                    Classes.selected="{Binding IsCcSwitchProvider}"
+                    Command="{Binding SwitchProviderCommand}"
+                    CommandParameter="ccswitch"
+                    Content="CC Switch · OpenCode Go" />
+                <arc:Badge
+                    Content="{Binding SourceText}"
+                    Size="Small"
+                    Tone="Info"
+                    VerticalAlignment="Center" />
+            </StackPanel>
         </Grid>
 
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="1.05*,*"
-            ColumnSpacing="10"
+            ColumnDefinitions="1.05*,6,*"
+            ColumnSpacing="0"
             Margin="26,0,26,26">
 
             <!--  左：想法 + 历史  -->
-            <Grid Grid.Column="0" RowDefinitions="Auto,*">
+            <Grid Grid.Column="0" RowDefinitions="Auto,6,*">
                 <Border Classes="card" Padding="16,14">
                     <StackPanel Spacing="10">
                         <arc:Textarea
@@ -76,10 +93,17 @@
                     </StackPanel>
                 </Border>
 
+                <!--  上下分隔：想法输入区 / 历史想法  -->
+                <GridSplitter
+                    Grid.Row="1"
+                    Classes="splitter-h"
+                    HorizontalAlignment="Stretch"
+                    ResizeBehavior="PreviousAndNext"
+                    ResizeDirection="Rows" />
+
                 <Border
                     Classes="card"
-                    Grid.Row="1"
-                    Margin="0,10,0,0"
+                    Grid.Row="2"
                     Padding="10">
                     <Grid RowDefinitions="Auto,*">
                         <TextBlock
@@ -88,7 +112,7 @@
                             Text="历史想法" />
                         <Grid Grid.Row="1">
                             <arc:EmptyState
-                                Description="每次生成都会保存到这里，随时可以重新载入、修改或删除。"
+                                Description="每次生成都会保存，可重新载入或删除。"
                                 IsVisible="{Binding !HasHistory}"
                                 Title="还没有历史" />
                             <ListBox
@@ -145,10 +169,18 @@
                 </Border>
             </Grid>
 
+            <!--  左右分隔：想法 / 策略解读  -->
+            <GridSplitter
+                Grid.Column="1"
+                Classes="splitter"
+                ResizeBehavior="PreviousAndNext"
+                ResizeDirection="Columns"
+                VerticalAlignment="Stretch" />
+
             <!--  右：模型解释与载入  -->
             <Border
                 Classes="card"
-                Grid.Column="1"
+                Grid.Column="2"
                 Padding="18,16">
                 <Grid RowDefinitions="Auto,*">
                     <Grid ColumnDefinitions="*,Auto">
@@ -169,7 +201,7 @@
                     <arc:ScrollArea Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="14">
                             <arc:EmptyState
-                                Description="生成后这里会显示 AI 为什么这样设置条件，以及每个节点的含义。"
+                                Description="生成后这里显示策略解读。"
                                 IsVisible="{Binding !HasPlan}"
                                 Title="等待一个想法" />
 
@@ -198,7 +230,7 @@
 
                                 <TextBlock
                                     Classes="hint"
-                                    Text="载入后可继续拖动节点、改参数；运行结果会同时生成 Markdown 报告。"
+                                    Text="载入后可在工作台继续调整节点与参数。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>

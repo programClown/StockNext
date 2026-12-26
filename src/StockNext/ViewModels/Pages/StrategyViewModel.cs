@@ -50,7 +50,11 @@ public partial class StrategyViewModel : ObservableObject
     partial void OnStrategyIdChanged(string value) => OnPropertyChanged(nameof(HasStrategyId));
 
     public static IReadOnlyList<string> KindOptions { get; } =
-        ["universe", "sector", "price", "change", "pe", "cap", "turnover", "volume", "rsi", "ma", "keyword", "sort", "report"];
+    [
+        "universe", "sector", "price", "change", "pe", "cap", "turnover", "volume", "rsi", "ma",
+        "drawdown", "lowpos", "streak", "flat", "lowbase", "newhigh", "yearlow",
+        "keyword", "sort", "report"
+    ];
 
     [ObservableProperty] private string _strategyId = string.Empty;
     [ObservableProperty] private StrategyRow? _selectedStrategy;
@@ -68,7 +72,7 @@ public partial class StrategyViewModel : ObservableObject
     [ObservableProperty] private bool _isDirty;
     [ObservableProperty] private string _statusText = "拖拽节点、连线，然后运行策略。";
     [ObservableProperty] private string _runCaption = "尚未运行";
-    [ObservableProperty] private string _sourceText = "演示数据";
+    [ObservableProperty] private string _sourceText = "实时行情";
     [ObservableProperty] private bool _hasResult;
 
     public async Task ActivateAsync(CancellationToken ct = default)
@@ -228,6 +232,13 @@ public partial class StrategyViewModel : ObservableObject
             "volume" => ("最小量比", "", true, false),
             "rsi" => ("RSI 下限", "RSI 上限", true, true),
             "ma" => ("above / below", "", true, false),
+            "drawdown" => ("距历史高点回撤 ≥ %", "", true, false),
+            "lowpos" => ("历史区间分位 ≤ %", "", true, false),
+            "streak" => ("方向 up/down", "最少天数", true, true),
+            "flat" => ("横盘最少天数", "最大振幅 %", true, true),
+            "lowbase" => ("低位横盘最少月数", "最大振幅 %", true, true),
+            "newhigh" => ("统计天数", "high/low", true, true),
+            "yearlow" => ("近 n 年", "区间分位 ≤ %", true, true),
             "keyword" => ("关键词", "", true, false),
             "sort" => ("排序字段 change/turnover/cap/pe/volume", "倒序 true/false", true, true),
             _ => ("", "", false, false)
@@ -236,15 +247,30 @@ public partial class StrategyViewModel : ObservableObject
         _loadingSelection = true;
         try
         {
-            ParamA = step.Params.GetValueOrDefault("min", step.Params.GetValueOrDefault("sector",
-                step.Params.GetValueOrDefault("mode", step.Params.GetValueOrDefault("keyword",
-                    step.Params.GetValueOrDefault("key", string.Empty)))));
-            ParamB = step.Params.GetValueOrDefault("max", step.Params.GetValueOrDefault("desc", string.Empty));
+            (ParamA, ParamB) = step.Kind switch
+            {
+                "sector" => (Get("sector"), string.Empty),
+                "price" or "change" or "pe" or "cap" or "rsi" => (Get("min"), Get("max")),
+                "turnover" or "volume" => (Get("min"), string.Empty),
+                "ma" => (Get("mode"), string.Empty),
+                "keyword" => (Get("keyword"), string.Empty),
+                "sort" => (Get("key"), Get("desc")),
+                "drawdown" => (Get("min"), string.Empty),
+                "lowpos" => (Get("max"), string.Empty),
+                "streak" => (Get("mode"), Get("min")),
+                "flat" => (Get("days"), Get("amp")),
+                "lowbase" => (Get("months"), Get("amp")),
+                "newhigh" => (Get("days"), Get("mode")),
+                "yearlow" => (Get("years"), Get("pct")),
+                _ => (string.Empty, string.Empty)
+            };
         }
         finally
         {
             _loadingSelection = false;
         }
+
+        string Get(string key) => step.Params.GetValueOrDefault(key, string.Empty);
     }
 
     private void ApplyParameters()
@@ -265,6 +291,13 @@ public partial class StrategyViewModel : ObservableObject
             "turnover" => new() { ["min"] = ParamA.Trim() },
             "volume" => new() { ["min"] = ParamA.Trim() },
             "ma" => new() { ["mode"] = ParamA.Trim().ToLowerInvariant() },
+            "drawdown" => new() { ["min"] = ParamA.Trim() },
+            "lowpos" => new() { ["max"] = ParamA.Trim() },
+            "streak" => new() { ["mode"] = ParamA.Trim().ToLowerInvariant(), ["min"] = ParamB.Trim() },
+            "flat" => new() { ["days"] = ParamA.Trim(), ["amp"] = ParamB.Trim() },
+            "lowbase" => new() { ["months"] = ParamA.Trim(), ["amp"] = ParamB.Trim() },
+            "newhigh" => new() { ["days"] = ParamA.Trim(), ["mode"] = ParamB.Trim().ToLowerInvariant() },
+            "yearlow" => new() { ["years"] = ParamA.Trim(), ["pct"] = ParamB.Trim() },
             "keyword" => new() { ["keyword"] = ParamA.Trim() },
             "sort" => new() { ["key"] = ParamA.Trim(), ["desc"] = ParamB.Trim() },
             _ => step.Params
@@ -334,10 +367,12 @@ public partial class StrategyViewModel : ObservableObject
             await LoadListAsync().ConfigureAwait(true);
             SelectedStrategy = Strategies.FirstOrDefault(s => s.Id == StrategyId);
             StatusText = $"已保存「{record.Name}」。";
+            ToastService.Success("策略已保存", record.Name);
         }
         catch (Exception ex)
         {
             StatusText = $"保存失败：{ex.Message}";
+            ToastService.Error("策略保存失败", ex.Message);
         }
         finally
         {
@@ -380,6 +415,60 @@ public partial class StrategyViewModel : ObservableObject
         IsDirty = false;
         SeedDefaultGraph();
         StatusText = "已新建空白策略。";
+    }
+
+    /// <summary>内置示例：低位横盘策略（历史低分位 → 低位横盘 → 连涨确认 → 排序 → 报告）。</summary>
+    [RelayCommand]
+    private void NewLowBase()
+    {
+        StrategyId = string.Empty;
+        SelectedStrategy = null;
+        StrategyName = "低位横盘策略";
+        StrategyDescription = "历史低分位 + 低位横盘 + 连涨确认：先排除高位股，再看长期横盘与启动信号。";
+        IsDirty = false;
+        SeedCustomGraph(
+        [
+            ("universe", "股票池", "沪深 A 股，剔除 ST", null),
+            ("lowpos", "历史位置", "历史区间分位 ≤ 25%", new() { ["max"] = "25" }),
+            ("lowbase", "低位横盘", "低位横盘 ≥ 6 月、振幅 ≤ 20%", new() { ["months"] = "6", ["amp"] = "20" }),
+            ("streak", "连续涨跌", "当前连涨 ≥ 1 天", new() { ["mode"] = "up", ["min"] = "1" }),
+            ("sort", "排序", "按涨跌幅倒序", new() { ["key"] = "change", ["desc"] = "true" }),
+            ("report", "输出报告", "生成选股报告", null)
+        ]);
+        StatusText = "已装入「低位横盘策略」示例：可修改参数、拖拽节点，或直接保存 / 运行。";
+    }
+
+    private void SeedCustomGraph(params (string Kind, string Title, string Description, Dictionary<string, string>? Params)[] chain)
+    {
+        _steps.Clear();
+        Graph.Nodes.Clear();
+        Graph.Edges.Clear();
+        Graph.History.Clear();
+        SelectedNode = null;
+
+        WorkflowNode? previous = null;
+        foreach (var item in chain)
+        {
+            var id = Guid.NewGuid().ToString("N");
+            var step = CreateStep(item.Kind, item.Title, item.Description, id);
+            if (item.Params is not null)
+                step.Params = new Dictionary<string, string>(item.Params);
+            step.Description = Describe(step);
+            _steps[id] = step;
+            var node = new WorkflowNode(id, item.Title)
+            {
+                Kind = item.Kind,
+                Description = step.Description,
+                Icon = IconFor(item.Kind),
+                Appearance = item.Kind is "report" or "sort" ? WorkflowNodeAppearance.Standard : WorkflowNodeAppearance.Compact
+            };
+            Graph.Nodes.Add(node);
+            if (previous is not null)
+                Graph.Connect(previous, node);
+            previous = node;
+        }
+
+        IsDirty = true;
     }
 
     [RelayCommand]
@@ -472,8 +561,16 @@ public partial class StrategyViewModel : ObservableObject
             StatusText = "正在运行选股…";
             var request = new ScreenRequest { Universe = "all", Limit = 100, Steps = steps };
             var result = await _data.ScreenAsync(request, StrategyName).ConfigureAwait(true);
-            _lastResult = result;
+            _lastResult = result.Source == "unavailable" ? null : result;
             ApplyResult(result);
+            if (result.Source == "unavailable")
+            {
+                foreach (var node in Graph.Nodes)
+                    node.State = WorkflowNodeState.Idle;
+                StatusText = result.Note;
+                ToastService.Warning("策略未运行", result.Note);
+                return;
+            }
 
             // 按画布顺序回放每个节点的结果：先 Running，再 Done。
             var orderedNodes = Graph.Nodes
@@ -496,12 +593,14 @@ public partial class StrategyViewModel : ObservableObject
 
             var report = await _reports.SaveScreenAsync(result, StrategyName).ConfigureAwait(true);
             StatusText = $"运行完成，报告已生成：{report.Title}";
+            ToastService.Success("策略运行完成", $"命中 {result.Matched} 只 / 扫描 {result.Scanned} 只 · 已生成报告");
         }
         catch (Exception ex)
         {
             foreach (var node in Graph.Nodes)
                 node.State = WorkflowNodeState.Idle;
             StatusText = $"运行失败：{ex.Message}";
+            ToastService.Error("策略运行失败", ex.Message);
         }
         finally
         {
@@ -513,16 +612,21 @@ public partial class StrategyViewModel : ObservableObject
     [RelayCommand]
     private async Task GenerateReportAsync()
     {
-        if (_lastResult is null)
+        if (_lastResult is null || _lastResult.Source == "unavailable")
+        {
+            StatusText = "当前没有有效的实时选股结果，无法生成报告。";
             return;
+        }
         try
         {
             var report = await _reports.SaveScreenAsync(_lastResult, StrategyName).ConfigureAwait(true);
             StatusText = $"报告已生成：{report.Title}";
+            ToastService.Success("报告已生成", report.Title);
         }
         catch (Exception ex)
         {
             StatusText = $"生成报告失败：{ex.Message}";
+            ToastService.Error("生成报告失败", ex.Message);
         }
     }
 
@@ -588,9 +692,15 @@ public partial class StrategyViewModel : ObservableObject
             });
         }
 
-        RunCaption = $"命中 {result.Matched} 只 / 扫描 {result.Scanned} 只";
-        SourceText = result.Source == "demo" ? "内置演示数据" : "Python 实时行情";
-        HasResult = true;
+        RunCaption = result.Source == "unavailable" ? "未获取实时数据" : $"命中 {result.Matched} 只 / 扫描 {result.Scanned} 只";
+        SourceText = result.Source switch
+        {
+            "unavailable" => "实时数据不可用",
+            "tushare" => "Tushare 实时行情",
+            "sina" => "新浪实时行情",
+            _ => "Python 实时行情"
+        };
+        HasResult = result.Source != "unavailable";
     }
 
     private void SeedDefaultGraph()
@@ -661,6 +771,13 @@ public partial class StrategyViewModel : ObservableObject
         "volume" => new() { ["min"] = "1.5" },
         "rsi" => new() { ["min"] = "40", ["max"] = "75" },
         "ma" => new() { ["mode"] = "above" },
+        "drawdown" => new() { ["min"] = "30" },
+        "lowpos" => new() { ["max"] = "20" },
+        "streak" => new() { ["mode"] = "up", ["min"] = "3" },
+        "flat" => new() { ["days"] = "10", ["amp"] = "5" },
+        "lowbase" => new() { ["months"] = "6", ["amp"] = "20" },
+        "newhigh" => new() { ["days"] = "250", ["mode"] = "high" },
+        "yearlow" => new() { ["years"] = "3", ["pct"] = "20" },
         "keyword" => new() { ["keyword"] = "" },
         "sort" => new() { ["key"] = "change", ["desc"] = "true" },
         _ => []
@@ -678,6 +795,13 @@ public partial class StrategyViewModel : ObservableObject
         "volume" => ("量比", "≥ 1.5"),
         "rsi" => ("RSI 过滤", "40–75"),
         "ma" => ("均线", "站上 20 日线"),
+        "drawdown" => ("回撤幅度", "距历史高点回撤 ≥ 30%"),
+        "lowpos" => ("历史位置", "历史区间分位 ≤ 20%"),
+        "streak" => ("连续涨跌", "当前连涨 ≥ 3 天"),
+        "flat" => ("横盘整理", "近 10 日振幅 ≤ 5%"),
+        "lowbase" => ("低位横盘", "低位横盘 ≥ 6 月、振幅 ≤ 20%"),
+        "newhigh" => ("新高 / 新低", "创 250 日新高"),
+        "yearlow" => ("近 n 年低位", "处于近 3 年低位（区间分位 ≤ 20%）"),
         "keyword" => ("关键词", "名称或代码包含"),
         "sort" => ("排序", "按涨跌幅倒序"),
         "report" => ("输出报告", "生成选股报告"),
@@ -695,6 +819,13 @@ public partial class StrategyViewModel : ObservableObject
         "volume" => $"量比 ≥ {step.Params.GetValueOrDefault("min", "1.5")}",
         "rsi" => $"RSI {Pair(step.Params.GetValueOrDefault("min"), step.Params.GetValueOrDefault("max"))}",
         "ma" => step.Params.GetValueOrDefault("mode") == "below" ? "跌破 20 日线" : "站上 20 日线",
+        "drawdown" => $"距历史高点回撤 ≥ {step.Params.GetValueOrDefault("min", "30")}%",
+        "lowpos" => $"历史区间分位 ≤ {step.Params.GetValueOrDefault("max", "20")}%",
+        "streak" => $"当前{(step.Params.GetValueOrDefault("mode") == "down" ? "连跌" : "连涨")} ≥ {step.Params.GetValueOrDefault("min", "3")} 天",
+        "flat" => $"近 {step.Params.GetValueOrDefault("days", "10")} 日横盘（振幅 ≤ {step.Params.GetValueOrDefault("amp", "5")}%）",
+        "lowbase" => $"低位横盘 ≥ {step.Params.GetValueOrDefault("months", "6")} 月（振幅 ≤ {step.Params.GetValueOrDefault("amp", "20")}%）",
+        "newhigh" => $"创 {step.Params.GetValueOrDefault("days", "250")} 日新{(step.Params.GetValueOrDefault("mode") == "low" ? "低" : "高")}",
+        "yearlow" => $"近 {step.Params.GetValueOrDefault("years", "3")} 年低位（区间分位 ≤ {step.Params.GetValueOrDefault("pct", "20")}%）",
         "keyword" => step.Params.GetValueOrDefault("keyword", "关键词"),
         "sort" => $"按 {step.Params.GetValueOrDefault("key", "change")} 排序",
         _ => step.Description
@@ -720,6 +851,13 @@ public partial class StrategyViewModel : ObservableObject
         "volume" => ArcIcons.Activity,
         "rsi" => ArcIcons.Percent,
         "ma" => ArcIcons.TrendingUp,
+        "drawdown" => ArcIcons.Activity,
+        "lowpos" => ArcIcons.Percent,
+        "streak" => ArcIcons.TrendingUp,
+        "flat" => ArcIcons.Box,
+        "lowbase" => ArcIcons.Layers,
+        "newhigh" => ArcIcons.ChartLine,
+        "yearlow" => ArcIcons.Layers,
         "keyword" => ArcIcons.Search,
         "sort" => ArcIcons.ArrowUpDown,
         "report" => ArcIcons.FileText,

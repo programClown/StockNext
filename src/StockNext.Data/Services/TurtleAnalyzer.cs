@@ -798,8 +798,7 @@ public static class TurtleAnalyzer
         }
 
         a.Summary = $"{a.Name}（{a.Code}）收 {a.LastClose:N2}（{a.LastChangePct:+0.00;-0.00;0.00}%），N(ATR20) = {a.N:N2}（占股价 {a.NPercent:0.00}%），" +
-                    $"1 个单位 {a.SharesPerUnitText}；{string.Join("；", parts)}。市场状态：{a.MarketState}（{a.MarketStateDetail}）。" +
-                    (a.Source == "demo" ? " 当前为内置演示行情，接入 Python 后显示实时数据。" : string.Empty);
+                    $"1 个单位 {a.SharesPerUnitText}；{string.Join("；", parts)}。市场状态：{a.MarketState}（{a.MarketStateDetail}）。";
     }
 
     private static List<TurtleRuleNote> BuildRules() =>

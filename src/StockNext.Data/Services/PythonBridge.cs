@@ -45,7 +45,6 @@ public interface IPythonBridge
     Task<PythonRunResult> RunScriptAsync(string scriptFileName, string? stdinJson, TimeSpan timeout,
         IProgress<string>? log = null, CancellationToken ct = default);
     IReadOnlyList<ScriptDescriptor> ListScripts();
-    Task EnsureScriptsAsync(CancellationToken ct = default);
 }
 
 /// <summary>
@@ -62,7 +61,9 @@ public sealed class PythonBridge : IPythonBridge
     public PythonBridge(IConfigStore config)
     {
         _config = config;
-        ScriptsDirectory = Storage.StoragePaths.Scripts;
+        // 脚本只从程序自带的 scripts 目录运行（发布版为 exe\scripts，开发时为输出目录\scripts），
+        // 不再复制到 数据目录\scripts，避免两份脚本互相冲突。
+        ScriptsDirectory = Storage.StoragePaths.BundledScripts;
     }
 
     public PythonEnvironmentStatus Status => _status;
@@ -123,7 +124,7 @@ public sealed class PythonBridge : IPythonBridge
         }
 
         status.Message = !status.PythonFound
-            ? "未找到 Python，已切换到演示数据；安装 Python 3.10+ 后可接入实时行情。"
+            ? "未找到 Python，无法获取实时数据；请到「Python 脚本」页准备运行时，或安装 Python 3.10+ 后重试。"
             : status.UsingBundledPython
                 ? status.DependenciesReady
                     ? "内置 Python 运行时就绪，不依赖目标机安装 Python。"
@@ -337,30 +338,6 @@ public sealed class PythonBridge : IPythonBridge
                && current < minimum;
     }
 
-    public async Task EnsureScriptsAsync(CancellationToken ct = default)
-    {
-        Storage.StoragePaths.Ensure();
-        var bundled = Storage.StoragePaths.BundledScripts;
-        if (!Directory.Exists(bundled))
-            return;
-
-        foreach (var source in Directory.EnumerateFiles(bundled))
-        {
-            var name = Path.GetFileName(source);
-            var target = Path.Combine(ScriptsDirectory, name);
-            // 内置脚本始终跟随程序版本更新；用户自己的脚本（不重名）不会被碰。
-            if (!File.Exists(target) || !await SameContentAsync(source, target, ct).ConfigureAwait(false))
-                File.Copy(source, target, overwrite: true);
-        }
-    }
-
-    private static async Task<bool> SameContentAsync(string left, string right, CancellationToken ct)
-    {
-        var a = await File.ReadAllBytesAsync(left, ct).ConfigureAwait(false);
-        var b = await File.ReadAllBytesAsync(right, ct).ConfigureAwait(false);
-        return a.AsSpan().SequenceEqual(b);
-    }
-
     public IReadOnlyList<ScriptDescriptor> ListScripts()
     {
         var result = new List<ScriptDescriptor>();
@@ -424,6 +401,8 @@ public sealed class PythonBridge : IPythonBridge
         startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.Environment["PYTHONUTF8"] = "1";
         startInfo.Environment["PYTHONUNBUFFERED"] = "1";
+        // 不在程序自带的 scripts 目录里生成 __pycache__（发布目录只读时也不会报错）。
+        startInfo.Environment["PYTHONDONTWRITEBYTECODE"] = "1";
         // Python 侧把可复用的行情缓存写到 数据目录\cache，与 C# 侧共用同一份本地化数据目录。
         startInfo.Environment["STOCKNEXT_DATA_DIR"] = Storage.StoragePaths.Root;
         if (!string.IsNullOrWhiteSpace(tushareToken))

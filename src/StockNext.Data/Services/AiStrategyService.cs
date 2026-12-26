@@ -12,23 +12,42 @@ namespace StockNext.Data.Services;
 public interface IAiStrategyService
 {
     bool IsConfigured { get; }
+
+    /// <summary>当前生效的接口显示名（DeepSeek API / CC Switch · OpenCode Go）。</summary>
+    string ProviderName { get; }
+
     Task<AiStrategyPlan> GenerateAsync(string prompt, CancellationToken ct = default);
+
+    /// <summary>用一句话请求测试当前接口是否可用（设置页「测试 AI 接口」）。</summary>
+    Task<(bool Ok, string Message)> TestAsync(CancellationToken ct = default);
+
+    /// <summary>通用对话（资金流 / 舆论与宏观政策分析等），使用当前生效的 AI 接口。</summary>
+    Task<AiChatResult> ChatAsync(string systemPrompt, string userPrompt, CancellationToken ct = default);
 }
 
 /// <summary>
-/// 自然语言 -> 策略步骤。配置了 OpenAI 兼容接口时调用大模型，否则（或调用失败时）
-/// 用本地规则解析，保证离线也能把想法变成可运行的脑图。
+/// 自然语言 -> 策略步骤。支持两种接口：
+/// 1) DeepSeek / OpenAI 兼容（/chat/completions）；
+/// 2) CC Switch 本机代理转接 OpenCode Go（Anthropic Messages，/v1/messages）。
+/// 未配置或调用失败时用本地规则解析，保证离线也能把想法变成可运行的脑图。
 /// </summary>
 public sealed class AiStrategyService : IAiStrategyService
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(70) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(120) };
     private readonly IConfigStore _config;
 
     public AiStrategyService(IConfigStore config) => _config = config;
 
-    public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(_config.Current.AiApiKey)
-        && !string.IsNullOrWhiteSpace(_config.Current.AiBaseUrl);
+    public bool IsConfigured
+    {
+        get
+        {
+            var settings = Resolve();
+            return !string.IsNullOrWhiteSpace(settings.BaseUrl) && !string.IsNullOrWhiteSpace(settings.ApiKey);
+        }
+    }
+
+    public string ProviderName => Resolve().DisplayName;
 
     public async Task<AiStrategyPlan> GenerateAsync(string prompt, CancellationToken ct = default)
     {
@@ -36,16 +55,19 @@ public sealed class AiStrategyService : IAiStrategyService
         if (string.IsNullOrWhiteSpace(prompt))
             throw new ArgumentException("请先描述你的选股想法。", nameof(prompt));
 
+        var settings = Resolve();
         if (!IsConfigured)
         {
             var local = LocalStrategyParser.Parse(prompt);
-            local.Reply = "当前未配置 AI Key，已用本地规则解析。填写 Base URL / Key 后可让大模型理解更复杂的想法。\n\n" + local.Reply;
+            local.Reply = $"当前「{settings.DisplayName}」未配置可用 Key，已用本地规则解析。到设置页填写 Key" +
+                          (settings.IsCcSwitch ? "（或确认 CC Switch 正在运行且本机 ~/.claude/settings.json 里有 ANTHROPIC_AUTH_TOKEN）" : string.Empty) +
+                          "后可让大模型理解更复杂的想法。\n\n" + local.Reply;
             return local;
         }
 
         try
         {
-            var plan = await AskModelAsync(prompt, ct).ConfigureAwait(false);
+            var plan = await AskModelAsync(settings, prompt, ct).ConfigureAwait(false);
             if (plan is not null && plan.Steps.Count > 0)
             {
                 Normalize(plan, prompt, "ai");
@@ -55,36 +77,132 @@ public sealed class AiStrategyService : IAiStrategyService
         catch (Exception ex)
         {
             var fallback = LocalStrategyParser.Parse(prompt);
-            fallback.Reply = $"AI 调用失败（{ex.Message}），已用本地规则解析。\n\n" + fallback.Reply;
+            fallback.Reply = $"AI 调用失败（{settings.DisplayName}：{ex.Message}），已用本地规则解析。\n\n" + fallback.Reply;
             return fallback;
         }
 
         var localPlan = LocalStrategyParser.Parse(prompt);
-        localPlan.Reply = "AI 返回的策略为空，已用本地规则解析。\n\n" + localPlan.Reply;
+        localPlan.Reply = $"AI（{settings.DisplayName}）返回的策略为空，已用本地规则解析。\n\n" + localPlan.Reply;
         return localPlan;
     }
 
-    private async Task<AiStrategyPlan?> AskModelAsync(string prompt, CancellationToken ct)
+    public async Task<(bool Ok, string Message)> TestAsync(CancellationToken ct = default)
+    {
+        var settings = Resolve();
+        if (!IsConfigured)
+        {
+            return (false, settings.IsCcSwitch
+                ? "未找到 CC Switch 接口 Key：请填写 Key，或确认本机 ~/.claude/settings.json 的 env.ANTHROPIC_AUTH_TOKEN 存在。"
+                : "未配置 DeepSeek API Key。");
+        }
+
+        try
+        {
+            var reply = await AskRawAsync(settings, "只回复两个字母：OK", maxTokens: 32, ct).ConfigureAwait(false);
+            var text = string.IsNullOrWhiteSpace(reply) ? "（空响应）" : Trim(reply.Trim(), 80);
+            return (true, $"连接成功 · {settings.DisplayName} · {settings.Model} · 响应：{text}");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"连接失败 · {settings.DisplayName}：{ex.Message}");
+        }
+    }
+
+    public async Task<AiChatResult> ChatAsync(string systemPrompt, string userPrompt, CancellationToken ct = default)
+    {
+        var settings = Resolve();
+        if (!IsConfigured)
+            return new AiChatResult { Ok = false, Error = $"「{settings.DisplayName}」未配置可用 Key" };
+
+        try
+        {
+            var text = await AskRawWithSystemAsync(settings, systemPrompt, userPrompt, maxTokens: 4096,
+                jsonMode: false, ct).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(text))
+                return new AiChatResult { Ok = false, Error = "AI 返回为空" };
+            return new AiChatResult { Ok = true, Text = text };
+        }
+        catch (Exception ex)
+        {
+            return new AiChatResult { Ok = false, Error = ex.Message };
+        }
+    }
+
+    private sealed record AiEndpointSettings(bool IsCcSwitch, string DisplayName, string BaseUrl, string Model, string ApiKey);
+
+    private AiEndpointSettings Resolve()
     {
         var config = _config.Current;
-        var endpoint = config.AiBaseUrl.TrimEnd('/');
+        if (AiProviders.Normalize(config.AiProvider) == AiProviders.CcSwitch)
+        {
+            var baseUrl = string.IsNullOrWhiteSpace(config.CcSwitchBaseUrl)
+                ? AiProviders.CcSwitchDefaultBaseUrl
+                : config.CcSwitchBaseUrl.Trim();
+            var model = string.IsNullOrWhiteSpace(config.CcSwitchModel)
+                ? AiProviders.CcSwitchDefaultModel
+                : config.CcSwitchModel.Trim();
+            var key = string.IsNullOrWhiteSpace(config.CcSwitchApiKey)
+                ? ResolveClaudeSettingsToken()
+                : config.CcSwitchApiKey.Trim();
+            return new AiEndpointSettings(true, AiProviders.CcSwitchDisplayName, baseUrl, model, key);
+        }
+
+        return new AiEndpointSettings(
+            false,
+            AiProviders.DeepSeekDisplayName,
+            string.IsNullOrWhiteSpace(config.AiBaseUrl) ? AiProviders.DeepSeekDefaultBaseUrl : config.AiBaseUrl.Trim(),
+            string.IsNullOrWhiteSpace(config.AiModel) ? AiProviders.DeepSeekDefaultModel : config.AiModel.Trim(),
+            config.AiApiKey.Trim());
+    }
+
+    private async Task<AiStrategyPlan?> AskModelAsync(AiEndpointSettings settings, string prompt, CancellationToken ct)
+    {
+        var content = await AskRawWithSystemAsync(settings, SystemPrompt, prompt, maxTokens: 4096, jsonMode: true, ct)
+            .ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(content))
+            return null;
+
+        var json = ExtractJson(content);
+        if (json is null)
+            return null;
+
+        return JsonSerializer.Deserialize(json, StockJsonContext.Default.AiStrategyPlan);
+    }
+
+    private Task<string?> AskRawAsync(AiEndpointSettings settings, string prompt, int maxTokens, CancellationToken ct)
+        => AskRawWithSystemAsync(settings, string.Empty, prompt, maxTokens, jsonMode: false, ct);
+
+    private async Task<string?> AskRawWithSystemAsync(AiEndpointSettings settings, string system, string prompt,
+        int maxTokens, bool jsonMode, CancellationToken ct)
+    {
+        if (settings.IsCcSwitch)
+            return await AskAnthropicAsync(settings, system, prompt, maxTokens, ct).ConfigureAwait(false);
+        return await AskOpenAiCompatibleAsync(settings, system, prompt, maxTokens, jsonMode, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<string?> AskOpenAiCompatibleAsync(AiEndpointSettings settings, string system, string prompt,
+        int maxTokens, bool jsonMode, CancellationToken ct)
+    {
+        var endpoint = settings.BaseUrl.TrimEnd('/');
         if (!endpoint.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase))
             endpoint += "/chat/completions";
 
+        var messages = new List<ChatMessage>();
+        if (!string.IsNullOrWhiteSpace(system))
+            messages.Add(new ChatMessage { Role = "system", Content = system });
+        messages.Add(new ChatMessage { Role = "user", Content = prompt });
+
         var request = new ChatRequest
         {
-            Model = string.IsNullOrWhiteSpace(config.AiModel) ? "deepseek-chat" : config.AiModel,
+            Model = settings.Model,
             Temperature = 0.2,
-            ResponseFormat = new ResponseFormat { Type = "json_object" },
-            Messages =
-            [
-                new ChatMessage { Role = "system", Content = SystemPrompt },
-                new ChatMessage { Role = "user", Content = prompt }
-            ]
+            MaxTokens = maxTokens,
+            ResponseFormat = jsonMode ? new ResponseFormat { Type = "json_object" } : null,
+            Messages = messages
         };
 
         using var message = new HttpRequestMessage(HttpMethod.Post, endpoint);
-        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.AiApiKey);
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
         message.Content = new StringContent(
             JsonSerializer.Serialize(request, StockJsonContext.Default.ChatRequest),
             Encoding.UTF8, "application/json");
@@ -95,15 +213,101 @@ public sealed class AiStrategyService : IAiStrategyService
             throw new InvalidOperationException($"HTTP {(int)response.StatusCode}: {Trim(body, 200)}");
 
         var chat = JsonSerializer.Deserialize(body, StockJsonContext.Default.ChatResponse);
-        var content = chat?.Choices?.FirstOrDefault()?.Message?.Content;
-        if (string.IsNullOrWhiteSpace(content))
-            return null;
+        return chat?.Choices?.FirstOrDefault()?.Message?.Content;
+    }
 
-        var json = ExtractJson(content);
-        if (json is null)
-            return null;
+    private static async Task<string?> AskAnthropicAsync(AiEndpointSettings settings, string system, string prompt,
+        int maxTokens, CancellationToken ct)
+    {
+        var endpoint = settings.BaseUrl.TrimEnd('/');
+        if (!endpoint.EndsWith("/messages", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!endpoint.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+                endpoint += "/v1";
+            endpoint += "/messages";
+        }
 
-        return JsonSerializer.Deserialize(json, StockJsonContext.Default.AiStrategyPlan);
+        var request = new AnthropicChatRequest
+        {
+            Model = settings.Model,
+            MaxTokens = maxTokens,
+            Temperature = 0.2,
+            System = system,
+            Messages = [new AnthropicMessage { Role = "user", Content = prompt }]
+        };
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        message.Headers.TryAddWithoutValidation("x-api-key", settings.ApiKey);
+        message.Headers.TryAddWithoutValidation("anthropic-version", "2023-06-01");
+        message.Content = new StringContent(
+            JsonSerializer.Serialize(request, StockJsonContext.Default.AnthropicChatRequest),
+            Encoding.UTF8, "application/json");
+
+        using var response = await Http.SendAsync(message, ct).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"HTTP {(int)response.StatusCode}: {Trim(body, 200)}");
+
+        // 标准 Anthropic 响应：{ content: [{ type: "text", text: "..." }] }
+        try
+        {
+            var parsed = JsonSerializer.Deserialize(body, StockJsonContext.Default.AnthropicChatResponse);
+            if (parsed?.Error is { Message.Length: > 0 } error)
+                throw new InvalidOperationException(error.Message);
+            var text = parsed?.Content?
+                .Where(block => string.Equals(block.Type, "text", StringComparison.OrdinalIgnoreCase))
+                .Select(block => block.Text)
+                .Where(t => !string.IsNullOrEmpty(t))
+                .Aggregate(string.Empty, (left, right) => left + right);
+            if (!string.IsNullOrWhiteSpace(text))
+                return text;
+        }
+        catch (JsonException)
+        {
+            // 继续尝试 OpenAI 兼容结构，兼容某些中转层。
+        }
+
+        // 兜底：某些中转/模型可能返回 OpenAI 风格的 choices。
+        try
+        {
+            var chat = JsonSerializer.Deserialize(body, StockJsonContext.Default.ChatResponse);
+            return chat?.Choices?.FirstOrDefault()?.Message?.Content;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>读取 CC Switch 写入 Claude Code 的本机配置里的 Token（仅在 CC Switch Key 留空时使用）。</summary>
+    private static string ResolveClaudeSettingsToken()
+    {
+        try
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var path = Path.Combine(home, ".claude", "settings.json");
+            if (!File.Exists(path))
+                return string.Empty;
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            if (!document.RootElement.TryGetProperty("env", out var env) || env.ValueKind != JsonValueKind.Object)
+                return string.Empty;
+            foreach (var name in new[] { "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY" })
+            {
+                if (env.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+                {
+                    var token = value.GetString();
+                    if (!string.IsNullOrWhiteSpace(token))
+                        return token.Trim();
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 读取失败按无 Key 处理，界面会提示改用本地规则或手动填写。
+        }
+
+        return string.Empty;
     }
 
     private static string? ExtractJson(string text)

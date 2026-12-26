@@ -106,6 +106,22 @@ public sealed class StockDatabase
             );
             CREATE INDEX IF NOT EXISTS ix_filings_created ON filings(created_at DESC);
             CREATE INDEX IF NOT EXISTS ix_turtle_created ON turtle_analyses(created_at DESC);
+            CREATE TABLE IF NOT EXISTS stock_profiles (
+                id            TEXT PRIMARY KEY,
+                code          TEXT NOT NULL DEFAULT '',
+                name          TEXT NOT NULL DEFAULT '',
+                source        TEXT NOT NULL DEFAULT 'demo',
+                as_of         TEXT NOT NULL DEFAULT '',
+                close         REAL NOT NULL DEFAULT 0,
+                verdict       TEXT NOT NULL DEFAULT '',
+                summary       TEXT NOT NULL DEFAULT '',
+                analysis_json TEXT NOT NULL DEFAULT '{}',
+                created_at    TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_profiles_created ON stock_profiles(created_at DESC);
+            -- 不再保存个股档案 / 海龟分析的历史结果：启动时清空旧记录（表保留以兼容旧库结构）。
+            DELETE FROM stock_profiles;
+            DELETE FROM turtle_analyses;
             """;
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -541,6 +557,80 @@ public sealed class StockDatabase
         Summary = reader.GetString(8),
         AnalysisJson = reader.GetString(9),
         CreatedAt = ParseDate(reader.GetString(10))
+    };
+
+    // ---------------- 个股档案（F10 简况 + 走势形态） ----------------
+
+    public async Task<List<ProfileRecord>> ListProfilesAsync(CancellationToken ct = default)
+    {
+        var result = new List<ProfileRecord>();
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, code, name, source, as_of, close, verdict, summary, '{}', created_at
+            FROM stock_profiles ORDER BY created_at DESC LIMIT 200
+            """;
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            result.Add(ReadProfile(reader));
+        return result;
+    }
+
+    public async Task<ProfileRecord?> GetProfileAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, code, name, source, as_of, close, verdict, summary, analysis_json, created_at
+            FROM stock_profiles WHERE id = $id
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadProfile(reader) : null;
+    }
+
+    public async Task AddProfileAsync(ProfileRecord record, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO stock_profiles (id, code, name, source, as_of, close, verdict, summary, analysis_json, created_at)
+            VALUES ($id, $code, $name, $source, $asof, $close, $verdict, $summary, $json, $created)
+            """;
+        command.Parameters.AddWithValue("$id", record.Id);
+        command.Parameters.AddWithValue("$code", record.Code);
+        command.Parameters.AddWithValue("$name", record.Name);
+        command.Parameters.AddWithValue("$source", record.Source);
+        command.Parameters.AddWithValue("$asof", record.AsOf);
+        command.Parameters.AddWithValue("$close", record.Close);
+        command.Parameters.AddWithValue("$verdict", record.Verdict);
+        command.Parameters.AddWithValue("$summary", record.Summary);
+        command.Parameters.AddWithValue("$json", record.AnalysisJson);
+        command.Parameters.AddWithValue("$created", ToText(record.CreatedAt));
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task DeleteProfileAsync(string id, CancellationToken ct = default)
+    {
+        await using var connection = await OpenAsync(ct).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM stock_profiles WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private static ProfileRecord ReadProfile(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetString(0),
+        Code = reader.GetString(1),
+        Name = reader.GetString(2),
+        Source = reader.GetString(3),
+        AsOf = reader.GetString(4),
+        Close = reader.GetDouble(5),
+        Verdict = reader.GetString(6),
+        Summary = reader.GetString(7),
+        AnalysisJson = reader.GetString(8),
+        CreatedAt = ParseDate(reader.GetString(9))
     };
 
     // ---------------- 自选股 ----------------

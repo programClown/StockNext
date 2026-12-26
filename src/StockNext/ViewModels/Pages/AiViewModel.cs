@@ -5,8 +5,11 @@ using CommunityToolkit.Mvvm.Input;
 using StockNext.Data.Models;
 using StockNext.Data.Serialization;
 using StockNext.Data.Services;
+using StockNext.Services;
+using StockNext.Storage;
 using StockNext.Storage.Models;
 using StockNext.Storage.Sqlite;
+using TKCode.Arc;
 
 namespace StockNext.ViewModels.Pages;
 
@@ -28,14 +31,17 @@ public partial class AiViewModel : ObservableObject
 {
     private static readonly StockJsonContext Json = StockJsonContext.Default;
     private readonly IAiStrategyService _ai;
+    private readonly IConfigStore _config;
     private readonly StockDatabase _database;
     private AiStrategyPlan? _plan;
     private bool _loaded;
 
-    public AiViewModel(IAiStrategyService ai, StockDatabase database)
+    public AiViewModel(IAiStrategyService ai, IConfigStore config, StockDatabase database)
     {
         _ai = ai;
+        _config = config;
         _database = database;
+        AiProvider = AiProviders.Normalize(config.Current.AiProvider);
     }
 
     /// <summary>请求把生成的策略载入脑图工作台。</summary>
@@ -61,17 +67,68 @@ public partial class AiViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _hasPlan;
     [ObservableProperty] private bool _aiConfigured;
+    [ObservableProperty] private string _aiProvider = AiProviders.DeepSeek;
+
+    public bool IsDeepSeekProvider => AiProviders.Normalize(AiProvider) == AiProviders.DeepSeek;
+    public bool IsCcSwitchProvider => AiProviders.Normalize(AiProvider) == AiProviders.CcSwitch;
+    public string ProviderDisplayName => AiProviders.DisplayName(AiProvider);
+
+    partial void OnAiProviderChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsDeepSeekProvider));
+        OnPropertyChanged(nameof(IsCcSwitchProvider));
+        OnPropertyChanged(nameof(ProviderDisplayName));
+    }
 
     public async Task ActivateAsync(CancellationToken ct = default)
     {
-        AiConfigured = _ai.IsConfigured;
-        StatusText = AiConfigured
-            ? "已配置 AI 接口；生成后会保存到历史，并可一键载入策略工作台。"
-            : "未配置 AI Key：当前用本地规则解析。到设置页填写 Base URL / Key / Model 可启用大模型。";
+        AiProvider = AiProviders.Normalize(_config.Current.AiProvider);
+        RefreshProviderState();
         if (_loaded)
             return;
         _loaded = true;
         await LoadHistoryAsync(ct).ConfigureAwait(true);
+    }
+
+    private void RefreshProviderState()
+    {
+        AiConfigured = _ai.IsConfigured;
+        var name = AiProviders.DisplayName(AiProvider);
+        StatusText = AiConfigured
+            ? $"当前接口：{name}"
+            : $"当前接口：{name}（未配置 Key，使用本地规则）";
+    }
+
+    /// <summary>AI 投研页直接切换接口：DeepSeek API / CC Switch · OpenCode Go，保存到 config.json。</summary>
+    [RelayCommand]
+    private async Task SwitchProviderAsync(string? provider)
+    {
+        if (string.IsNullOrWhiteSpace(provider))
+            return;
+        var normalized = AiProviders.Normalize(provider);
+        if (normalized == AiProviders.Normalize(_config.Current.AiProvider) && AiProvider == normalized)
+            return;
+
+        var config = _config.Current;
+        config.AiProvider = normalized;
+        try
+        {
+            await _config.SaveAsync(config).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("save ai provider failed " + ex);
+            ToastService.Error("切换 AI 接口失败", ex.Message);
+            return;
+        }
+
+        AiProvider = normalized;
+        RefreshProviderState();
+        var name = AiProviders.DisplayName(normalized);
+        if (_ai.IsConfigured)
+            ToastService.Success($"已切换到 {name}", $"生成策略将调用 {name}。");
+        else
+            ToastService.Warning($"已切换到 {name}", "该接口尚未配置 Key，将使用本地规则解析。");
     }
 
     [RelayCommand]
@@ -105,10 +162,15 @@ public partial class AiViewModel : ObservableObject
             await _database.AddAiIdeaAsync(record).ConfigureAwait(true);
             await LoadHistoryAsync().ConfigureAwait(true);
             StatusText = "策略已生成，并保存到历史。";
+            if (_plan.Source == "ai")
+                ToastService.Success("策略已生成", $"{_plan.Name} · {AiProviders.DisplayName(AiProvider)}");
+            else
+                ToastService.Warning("已用本地规则解析", "大模型未返回有效策略，可检查 AI 接口或 Key 后重试。");
         }
         catch (Exception ex)
         {
             StatusText = $"生成失败：{ex.Message}";
+            ToastService.Error("策略生成失败", ex.Message);
         }
         finally
         {
@@ -134,10 +196,12 @@ public partial class AiViewModel : ObservableObject
             Prompt = record.Prompt;
             ShowPlan(plan);
             StatusText = $"已载入历史：{record.CreatedAt:MM-dd HH:mm}";
+            ToastService.Info("已载入历史策略", record.Prompt.Length <= 40 ? record.Prompt : record.Prompt[..40] + "…");
         }
         catch (JsonException ex)
         {
             StatusText = $"历史记录损坏：{ex.Message}";
+            ToastService.Error("历史记录损坏", ex.Message);
         }
     }
 
@@ -148,6 +212,7 @@ public partial class AiViewModel : ObservableObject
             return;
         StatusText = "正在载入策略工作台…";
         PlanRequested?.Invoke(this, _plan);
+        ToastService.Success("已载入策略工作台", _plan.Name);
         await Task.CompletedTask;
     }
 
@@ -159,6 +224,7 @@ public partial class AiViewModel : ObservableObject
         await _database.DeleteAiIdeaAsync(id).ConfigureAwait(true);
         await LoadHistoryAsync().ConfigureAwait(true);
         StatusText = "历史已删除。";
+        ToastService.Success("历史已删除");
     }
 
     private void ShowPlan(AiStrategyPlan plan)

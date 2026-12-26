@@ -39,6 +39,8 @@ public partial class App : Application
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<FilingViewModel>();
         services.AddSingleton<TurtleViewModel>();
+        services.AddSingleton<ProfileViewModel>();
+        services.AddSingleton<MoneyFlowViewModel>();
         services.AddSingleton<MainViewModel>();
 
         Services = services.BuildServiceProvider();
@@ -108,6 +110,23 @@ public partial class App : Application
 
             var args = Environment.GetCommandLineArgs();
 
+            // AI 接口临时覆盖（不写盘）：--ai-provider ccswitch|deepseek，便于冒烟验证切换。
+            var aiProviderArg = Array.IndexOf(args, "--ai-provider");
+            if (aiProviderArg >= 0 && aiProviderArg + 1 < args.Length)
+            {
+                var cfg = Services.GetRequiredService<IConfigStore>().Current;
+                cfg.AiProvider = args[aiProviderArg + 1];
+                AppLog.Write($"ai provider override {cfg.AiProvider}");
+            }
+
+            // AI 接口连通性冒烟：--ai-test 用当前生效的接口发一句测试请求。
+            if (Array.IndexOf(args, "--ai-test") >= 0)
+            {
+                var aiService = Services.GetRequiredService<IAiStrategyService>();
+                var (ok, message) = await aiService.TestAsync().ConfigureAwait(false);
+                AppLog.Write($"ai test ok={ok} {message}");
+            }
+
             // 自然语言冒烟：--ai "半导体里放量的股票" 生成并载入策略。
             var aiIndex = Array.IndexOf(args, "--ai");
             if (aiIndex >= 0 && aiIndex + 1 < args.Length)
@@ -123,7 +142,7 @@ public partial class App : Application
                     if (apply)
                         await ai.ApplyPlanCommand.ExecuteAsync(null);
                 });
-                AppLog.Write($"ai plan generated prompt={prompt} apply={apply}");
+                AppLog.Write($"ai plan generated prompt={prompt} apply={apply} source={ai.SourceText} summary={ai.PlanSummary.Replace('\n', ' ')}");
             }
 
             // Tushare 冒烟：--tushare-test 读取本地 token，验证 trade_cal 与 2000 积分接口。
@@ -185,6 +204,21 @@ public partial class App : Application
                 AppLog.Write($"strategy saved id={strategy.StrategyId}");
             }
 
+            // 低位横盘示例策略冒烟：--lowbase-strategy 装入示例策略、保存并运行（加 --no-run 只保存）。
+            if (Array.IndexOf(args, "--lowbase-strategy") >= 0)
+            {
+                var strategy = Services.GetRequiredService<StrategyViewModel>();
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await strategy.ActivateAsync();
+                    strategy.NewLowBaseCommand.Execute(null);
+                    await strategy.SaveCommand.ExecuteAsync(null);
+                    if (Array.IndexOf(args, "--no-run") < 0)
+                        await strategy.RunCommand.ExecuteAsync(null);
+                });
+                AppLog.Write($"lowbase strategy smoke done {strategy.StatusText}");
+            }
+
             // 财报研读冒烟：--filing "D:\path\年度报告.pdf" 解析本地 PDF、入库并生成报告。
             var filingArg = Array.IndexOf(args, "--filing");
             if (filingArg >= 0 && filingArg + 1 < args.Length)
@@ -220,6 +254,23 @@ public partial class App : Application
                 AppLog.Write($"cninfo smoke done {filingVm.StatusText}");
             }
 
+            // 财报近 N 年环比冒烟：--filing-yoy 600519 [--years 5] 拉年度财务数据、计算环比并生成报告。
+            var filingYoyArg = Array.IndexOf(args, "--filing-yoy");
+            if (filingYoyArg >= 0 && filingYoyArg + 1 < args.Length)
+            {
+                var filingVm = Services.GetRequiredService<FilingViewModel>();
+                var yearsArg = Array.IndexOf(args, "--years");
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await filingVm.ActivateAsync();
+                    filingVm.YoyCode = args[filingYoyArg + 1];
+                    if (yearsArg >= 0 && yearsArg + 1 < args.Length)
+                        filingVm.YoyYearsText = args[yearsArg + 1];
+                    await filingVm.AnalyzeYoyCommand.ExecuteAsync(null);
+                });
+                AppLog.Write($"filing yoy smoke done {filingVm.YoyStatusText}");
+            }
+
             // 海龟法则冒烟：--turtle 600519 [--capital 1000000] 拉日线、计算并入库。
             var turtleArg = Array.IndexOf(args, "--turtle");
             if (turtleArg >= 0 && turtleArg + 1 < args.Length)
@@ -235,6 +286,45 @@ public partial class App : Application
                     await turtleVm.AnalyzeCommand.ExecuteAsync(null);
                 });
                 AppLog.Write($"turtle smoke done {turtleVm.StatusText}");
+            }
+
+            // 个股档案冒烟：--profile 600519 拉 F10 简况与日线、统计高低点 / 连涨连跌 / 横盘 / 低位横盘并入库。
+            var profileArg = Array.IndexOf(args, "--profile");
+            if (profileArg >= 0 && profileArg + 1 < args.Length)
+            {
+                var profileVm = Services.GetRequiredService<ProfileViewModel>();
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    await profileVm.ActivateAsync();
+                    profileVm.Code = args[profileArg + 1];
+                    await profileVm.AnalyzeCommand.ExecuteAsync(null);
+                });
+                AppLog.Write($"profile smoke done {profileVm.StatusText}");
+            }
+
+            // 资金流向冒烟：--fund-flow 拉取板块 / 个股资金流快照；加 --fund-analyze 再跑舆论与政策分析。
+            if (Array.IndexOf(args, "--fund-flow") >= 0)
+            {
+                var flowSnapshot = await data.GetFundFlowAsync().ConfigureAwait(false);
+                AppLog.Write($"fund flow smoke source={flowSnapshot.Source} sectors={flowSnapshot.Sectors.Count} stocks={flowSnapshot.Stocks.Count} net={flowSnapshot.Net} note={flowSnapshot.Note}");
+                if (Array.IndexOf(args, "--fund-analyze") >= 0)
+                {
+                    var flowVm = Services.GetRequiredService<MoneyFlowViewModel>();
+                    await Dispatcher.UIThread.InvokeAsync(async () =>
+                    {
+                        await flowVm.ActivateAsync();
+                        await flowVm.AnalyzeCommand.ExecuteAsync(null);
+                    });
+                    AppLog.Write($"fund analysis smoke scope={flowVm.AnalysisScopeText} source={flowVm.AnalysisSourceText} sentiment={flowVm.SentimentText} citations={flowVm.Citations.Count} status={flowVm.AnalysisStatusText}");
+                }
+            }
+
+            // 舆论资讯冒烟：--market-news 拉取过去一周资讯并记录条数。
+            if (Array.IndexOf(args, "--market-news") >= 0)
+            {
+                var newsResult = await data.GetMarketNewsAsync(["银行", "半导体"]).ConfigureAwait(false);
+                var policyCount = newsResult.Items.Count(i => i.Category == "policy");
+                AppLog.Write($"market news smoke items={newsResult.Items.Count} policy={policyCount} window={newsResult.WindowStart}..{newsResult.WindowEnd} note={newsResult.Note}");
             }
 
             var index = Array.IndexOf(args, "--page");

@@ -69,7 +69,7 @@ def index_trend(tk: Any) -> list[dict[str, Any]]:
     if tk is None:
         return []
     for symbol in ("sh000001", "000001"):
-        for function_name in ("stock_zh_index_daily_em", "stock_zh_index_daily"):
+        for function_name in ("stock_zh_index_daily_em", "index_zh_daily_sina", "stock_zh_index_daily"):
             function = getattr(tk, function_name, None)
             if function is None:
                 continue
@@ -116,10 +116,35 @@ def main() -> None:
     turnover = round(common.num(spot["成交额"].sum()) / 1e8, 0)
 
     trend = index_trend(tk)
-    index_value = trend[-1]["close"] if trend else 0.0
+
+    # 指数实时读数：腾讯行情（盘中 ~ 当日实时点位），并把当日实时点并入走势曲线；
+    # 取不到时回退到 Tushare index_daily 的最近收盘。
+    index_value = 0.0
     index_change = 0.0
-    if len(trend) >= 2 and trend[-2]["close"]:
-        index_change = round((trend[-1]["close"] / trend[-2]["close"] - 1) * 100, 2)
+    index_quote = None
+    try:
+        index_quote = common.tencent_quotes(["sh000001"]).get("sh000001")
+    except Exception as exc:  # noqa: BLE001
+        common.log(f"腾讯指数实时行情失败: {exc}")
+    if index_quote and index_quote["price"] > 0:
+        index_value = round(index_quote["price"], 2)
+        index_change = round(index_quote["pct"], 2)
+        today = str(index_quote.get("date") or "")
+        if today:
+            point = {
+                "date": today + "T00:00:00",
+                "close": index_value,
+                "volume": round(index_quote.get("amount", 0.0) / 1e8, 1),
+            }
+            if trend and str(trend[-1].get("date"))[:10] == today:
+                trend[-1] = point
+            elif not trend or str(trend[-1].get("date"))[:10] < today:
+                trend.append(point)
+            trend = trend[-90:]
+    elif trend:
+        index_value = trend[-1]["close"]
+        if len(trend) >= 2 and trend[-2]["close"]:
+            index_change = round((trend[-1]["close"] / trend[-2]["close"] - 1) * 100, 2)
 
     hot: list[dict[str, Any]] = []
     if source == "tushare":
@@ -145,6 +170,16 @@ def main() -> None:
     top = spot.sort_values("涨跌幅", ascending=False).head(6)
     bottom = spot.sort_values("涨跌幅", ascending=True).head(6)
 
+    if source == "tushare":
+        note = "Tushare 日线 + 腾讯实时行情"
+        if common.LAST_REALTIME_TIME:
+            note += f"（{common.LAST_REALTIME_TIME}）"
+        note += f" · 交易日 {common.LAST_TRADE_DATE}"
+    elif source == "sina":
+        note = f"新浪实时行情（{dt.datetime.now():%Y-%m-%d %H:%M}）"
+    else:
+        note = f"{source} 实时行情"
+
     common.emit(True, {
         "asOf": dt.datetime.now().isoformat(timespec="seconds"),
         "source": source,
@@ -162,7 +197,7 @@ def main() -> None:
         "hotSectors": hot,
         "topGainers": [quote_from_row(row) for _, row in top.iterrows()],
         "topLosers": [quote_from_row(row) for _, row in bottom.iterrows()],
-        "note": ("tushare 实时行情（" + common.LAST_TRADE_DATE + "）") if source == "tushare" else f"{source} 实时行情",
+        "note": note,
     })
 
 

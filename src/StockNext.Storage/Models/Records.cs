@@ -86,13 +86,29 @@ public sealed class TurtleRecord
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string Source { get; set; } = "demo";
+    public string Source { get; set; } = string.Empty;
     public string AsOf { get; set; } = string.Empty;
     public double Close { get; set; }
     public double NValue { get; set; }
     public string Verdict { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     /// <summary>TurtleAnalysis 的 JSON（camelCase）。</summary>
+    public string AnalysisJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+}
+
+/// <summary>一次个股档案分析（F10 简况 + 走势形态）落库记录。</summary>
+public sealed class ProfileRecord
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public string AsOf { get; set; } = string.Empty;
+    public double Close { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    public string Summary { get; set; } = string.Empty;
+    /// <summary>ProfileAnalysis 的 JSON（camelCase）。</summary>
     public string AnalysisJson { get; set; } = "{}";
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }

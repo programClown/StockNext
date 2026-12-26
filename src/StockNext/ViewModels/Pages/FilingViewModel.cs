@@ -90,22 +90,49 @@ public partial class FilingViewModel : ObservableObject
     private readonly ICninfoClient _cninfo;
     private readonly StockDatabase _database;
     private readonly ReportService _reports;
+    private readonly IStockDataService _data;
     private FilingAnalysis? _analysis;
     private bool _loaded;
     private bool _suppressHistorySelection;
+    private bool _yoyAutoStarted;
+    private int _yoyVersion;
+    private string _lastFilingTab = "conclusion";
 
-    public FilingViewModel(IFilingService filings, ICninfoClient cninfo, StockDatabase database, ReportService reports)
+    public FilingViewModel(IFilingService filings, ICninfoClient cninfo, StockDatabase database,
+        ReportService reports, IStockDataService data)
     {
         _filings = filings;
         _cninfo = cninfo;
         _database = database;
         _reports = reports;
+        _data = data;
     }
 
     public ObservableCollection<CninfoRow> CninfoResults { get; } = [];
     public ObservableCollection<FilingHistoryRow> History { get; } = [];
+    public ObservableCollection<FilingHistoryRow> FilteredHistory { get; } = [];
 
     [ObservableProperty] private FilingHistoryRow? _selectedHistory;
+    [ObservableProperty] private bool _isHistoryDrawerOpen;
+    [ObservableProperty] private string _historyRatingFilter = "all";
+    [ObservableProperty] private bool _hasFilteredHistory;
+    [ObservableProperty] private string _historyCountText = "暂无记录";
+
+    partial void OnHistoryRatingFilterChanged(string value) => RebuildFilteredHistory();
+
+    private void RebuildFilteredHistory()
+    {
+        FilteredHistory.Clear();
+        var filter = HistoryRatingFilter;
+        foreach (var row in History)
+        {
+            if (filter == "all" || string.Equals(row.Record.Verdict, filter, StringComparison.Ordinal))
+                FilteredHistory.Add(row);
+        }
+
+        HasFilteredHistory = FilteredHistory.Count > 0;
+        HistoryCountText = History.Count == 0 ? "暂无记录" : $"共 {History.Count} 份";
+    }
 
     partial void OnSelectedHistoryChanged(FilingHistoryRow? value)
     {
@@ -121,12 +148,15 @@ public partial class FilingViewModel : ObservableObject
     public ObservableCollection<FilingNoteRow> Notes { get; } = [];
     public ObservableCollection<DataGridRow> RatioRows { get; } = [];
     public ObservableCollection<DataGridRow> StatementRows { get; } = [];
+    public ObservableCollection<DataGridRow> YoySizeRows { get; } = [];
+    public ObservableCollection<DataGridRow> YoyBalanceRows { get; } = [];
+    public ObservableCollection<DataGridRow> YoyQualityRows { get; } = [];
 
     public IReadOnlyList<string> StatementTabs { get; } = ["资产负债表", "利润表", "现金流量表", "折旧摊销"];
 
     [ObservableProperty] private string _localPath = string.Empty;
     [ObservableProperty] private string _cninfoCode = "600519";
-    [ObservableProperty] private string _statusText = "选择本地 PDF，或输入股票代码从巨潮资讯网下载年报开始研读。";
+    [ObservableProperty] private string _statusText = "选择本地 PDF 或从巨潮资讯网下载年报。";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isQuerying;
     [ObservableProperty] private string _busyText = string.Empty;
@@ -168,19 +198,85 @@ public partial class FilingViewModel : ObservableObject
     [ObservableProperty] private double _cashFlowValue;
     [ObservableProperty] private string _cashFlowContext = "经营现金流净额";
 
-    public bool IsConclusionTab => ActiveTab == "conclusion";
-    public bool IsMetricsTab => ActiveTab == "metrics";
-    public bool IsStatementsTab => ActiveTab == "statements";
-    public bool IsReportTab => ActiveTab == "report";
+    // 近 N 年环比
+    [ObservableProperty] private string _yoyCode = "600519";
+    [ObservableProperty] private string _yoyYearsText = "5";
+    [ObservableProperty] private bool _isYoyBusy;
+    [ObservableProperty] private bool _hasYoy;
+    [ObservableProperty] private string _yoyHeadline = string.Empty;
+    [ObservableProperty] private string _yoyRangeText = string.Empty;
+    [ObservableProperty] private string _yoySourceText = string.Empty;
+    [ObservableProperty] private string _yoyVerdictText = string.Empty;
+    [ObservableProperty] private BadgeTone _yoyVerdictTone = BadgeTone.Info;
+    [ObservableProperty] private string _yoySummary = string.Empty;
+    [ObservableProperty] private string _yoyStatusText = "输入代码与近 N 年（1–10），点击「计算 N 年环比」。";
+    [ObservableProperty] private string _yoyRevenueCagrText = "—";
+    [ObservableProperty] private string _yoyRevenueContext = string.Empty;
+    [ObservableProperty] private string _yoyProfitCagrText = "—";
+    [ObservableProperty] private string _yoyProfitContext = string.Empty;
+    [ObservableProperty] private string _yoyOcfCagrText = "—";
+    [ObservableProperty] private string _yoyOcfContext = string.Empty;
 
-    partial void OnActiveTabChanged(string value)
+    // 环比图表（按年度从早到晚）
+    [ObservableProperty] private IReadOnlyList<ChartPoint> _yoyCategoryPoints = [];
+    [ObservableProperty] private IReadOnlyList<ChartPoint> _yoyGrowthCategoryPoints = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyRevenueValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyProfitValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyOcfValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyRevenueYoyValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyProfitYoyValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyGrossValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyNetMarginValues = [];
+    [ObservableProperty] private IReadOnlyList<double> _yoyRoeValues = [];
+    [ObservableProperty] private bool _hasYoyTrendChart;
+    [ObservableProperty] private bool _hasYoyGrowthChart;
+    [ObservableProperty] private bool _hasYoyMarginChart;
+    [ObservableProperty] private bool _hasYoyCashChart;
+    [ObservableProperty] private bool _isYoyDetailOpen;
+
+    public bool IsConclusionTab => HasAnalysis && ActiveTab == "conclusion";
+    public bool IsMetricsTab => HasAnalysis && ActiveTab == "metrics";
+    public bool IsStatementsTab => HasAnalysis && ActiveTab == "statements";
+    public bool IsYoyTab => ActiveTab == "yoy";
+    public bool IsReportTab => HasAnalysis && ActiveTab == "report";
+    public bool ShowFilingEmpty => !HasAnalysis && !IsYoyTab;
+    public bool ShowAnalysisChrome => HasAnalysis && !IsYoyTab;
+
+    /// <summary>左侧功能导航：单财报研读 / 近 N 年环比，切换右面板内容。</summary>
+    public bool IsFilingNavSelected => !IsYoyTab;
+    public bool IsYoyNavSelected => IsYoyTab;
+
+    partial void OnHasAnalysisChanged(bool value)
     {
         OnPropertyChanged(nameof(IsConclusionTab));
         OnPropertyChanged(nameof(IsMetricsTab));
         OnPropertyChanged(nameof(IsStatementsTab));
         OnPropertyChanged(nameof(IsReportTab));
+        OnPropertyChanged(nameof(ShowFilingEmpty));
+        OnPropertyChanged(nameof(ShowAnalysisChrome));
+        OnPropertyChanged(nameof(IsFilingNavSelected));
+    }
+
+    partial void OnActiveTabChanged(string value)
+    {
+        if (value is "conclusion" or "metrics" or "statements" or "report")
+            _lastFilingTab = value;
+        OnPropertyChanged(nameof(IsConclusionTab));
+        OnPropertyChanged(nameof(IsMetricsTab));
+        OnPropertyChanged(nameof(IsStatementsTab));
+        OnPropertyChanged(nameof(IsYoyTab));
+        OnPropertyChanged(nameof(IsReportTab));
+        OnPropertyChanged(nameof(ShowFilingEmpty));
+        OnPropertyChanged(nameof(ShowAnalysisChrome));
+        OnPropertyChanged(nameof(IsFilingNavSelected));
+        OnPropertyChanged(nameof(IsYoyNavSelected));
         if (value == "statements")
             UpdateStatementRows();
+        if (value == "yoy" && !HasYoy && !IsYoyBusy && !_yoyAutoStarted)
+        {
+            _yoyAutoStarted = true;
+            _ = AnalyzeYoyAsync();
+        }
     }
 
     partial void OnStatementTabChanged(string value) => UpdateStatementRows();
@@ -243,11 +339,16 @@ public partial class FilingViewModel : ObservableObject
             StatusText = CninfoResults.Count > 0
                 ? $"巨潮资讯网找到 {CninfoResults.Count} 份定期报告，选择一份「下载并解析」。"
                 : $"巨潮资讯网未找到 {code} 的定期报告（2015 年以来）。";
+            if (CninfoResults.Count > 0)
+                ToastService.Success("巨潮查询完成", $"找到 {CninfoResults.Count} 份定期报告");
+            else
+                ToastService.Info("巨潮查询完成", $"未找到 {code} 的定期报告");
         }
         catch (Exception ex)
         {
             StatusText = $"巨潮查询失败：{ex.Message}";
             AppLog.Write("cninfo query failed " + ex);
+            ToastService.Error("巨潮查询失败", ex.Message);
         }
         finally
         {
@@ -308,11 +409,13 @@ public partial class FilingViewModel : ObservableObject
             Apply(analysis);
             MarkSelected(id);
             StatusText = $"已载入历史分析：{record.Title} · {record.CreatedAt:yyyy-MM-dd HH:mm}";
+            ToastService.Info("已载入已解析财报", record.Title);
         }
         catch (Exception ex)
         {
             StatusText = $"读取失败：{ex.Message}";
             AppLog.Write("filing history load failed " + ex);
+            ToastService.Error("读取财报记录失败", ex.Message);
         }
         finally
         {
@@ -337,10 +440,12 @@ public partial class FilingViewModel : ObservableObject
 
             await LoadHistoryAsync().ConfigureAwait(true);
             StatusText = "已删除这条财报记录（导出的报告仍在报告中心）。";
+            ToastService.Success("已删除财报记录");
         }
         catch (Exception ex)
         {
             StatusText = $"删除失败：{ex.Message}";
+            ToastService.Error("删除财报记录失败", ex.Message);
         }
     }
 
@@ -351,10 +456,12 @@ public partial class FilingViewModel : ObservableObject
         {
             StoragePaths.Ensure();
             Process.Start(new ProcessStartInfo { FileName = StoragePaths.Filings, UseShellExecute = true });
+            ToastService.Info("已打开财报原件目录", StoragePaths.Filings);
         }
         catch (Exception ex)
         {
             StatusText = $"打开目录失败：{ex.Message}";
+            ToastService.Error("打开财报原件目录失败", ex.Message);
         }
     }
 
@@ -405,11 +512,13 @@ public partial class FilingViewModel : ObservableObject
             await LoadHistoryAsync().ConfigureAwait(true);
             MarkSelected(record.Id);
             StatusText = $"解析完成并已保存到数据库：{analysis.Summary}";
+            ToastService.Success("财报解析完成", $"{analysis.StockName} · {analysis.Summary}");
         }
         catch (Exception ex)
         {
             StatusText = $"解析失败：{ex.Message}";
             AppLog.Write("filing analyze failed " + ex);
+            ToastService.Error("财报解析失败", ex.Message);
         }
         finally
         {
@@ -426,6 +535,7 @@ public partial class FilingViewModel : ObservableObject
             foreach (var record in await _database.ListFilingsAsync(ct).ConfigureAwait(true))
                 History.Add(new FilingHistoryRow(record));
             HasHistory = History.Count > 0;
+            RebuildFilteredHistory();
             SelectedHistory = _currentRecordId is null
                 ? null
                 : History.FirstOrDefault(row => row.Id == _currentRecordId);
@@ -456,6 +566,8 @@ public partial class FilingViewModel : ObservableObject
         _analysis = a;
         HasAnalysis = true;
         ActiveTab = "conclusion";
+        ResetYoy();
+        YoyCode = NormalizeCode(string.IsNullOrWhiteSpace(a.StockCode) ? CninfoCode : a.StockCode);
 
         HeaderTitle = $"{a.StockName} · {(string.IsNullOrWhiteSpace(a.Period) ? a.ReportTitle : a.Period + " " + a.ReportType)}".Trim();
         HeaderSubtitle = $"{(string.IsNullOrWhiteSpace(a.CompanyName) ? "公司名称未识别" : a.CompanyName)} · 代码 {(string.IsNullOrWhiteSpace(a.StockCode) ? "—" : a.StockCode)} · {a.PageCount} 页 · 解析于 {a.AnalyzedAt:yyyy-MM-dd HH:mm}";
@@ -586,6 +698,298 @@ public partial class FilingViewModel : ObservableObject
             });
         }
     }
+
+    // ------------------------------------------------------------------ 近 N 年环比
+
+    private void ResetYoy()
+    {
+        _yoyVersion++;
+        _yoyAutoStarted = false;
+        ClearYoyResult();
+        YoyStatusText = string.IsNullOrWhiteSpace(_analysis?.StockCode)
+            ? "请输入 6 位 A 股代码后点击「计算 N 年环比」。"
+            : "点击「计算 N 年环比」。";
+    }
+
+    private void ClearYoyResult()
+    {
+        HasYoy = false;
+        IsYoyDetailOpen = false;
+        YoySizeRows.Clear();
+        YoyBalanceRows.Clear();
+        YoyQualityRows.Clear();
+        YoyHeadline = string.Empty;
+        YoyRangeText = string.Empty;
+        YoySourceText = string.Empty;
+        YoyVerdictText = string.Empty;
+        YoyVerdictTone = BadgeTone.Info;
+        YoySummary = string.Empty;
+        YoyRevenueCagrText = "—";
+        YoyRevenueContext = string.Empty;
+        YoyProfitCagrText = "—";
+        YoyProfitContext = string.Empty;
+        YoyOcfCagrText = "—";
+        YoyOcfContext = string.Empty;
+        YoyCategoryPoints = [];
+        YoyGrowthCategoryPoints = [];
+        YoyRevenueValues = [];
+        YoyProfitValues = [];
+        YoyOcfValues = [];
+        YoyRevenueYoyValues = [];
+        YoyProfitYoyValues = [];
+        YoyGrossValues = [];
+        YoyNetMarginValues = [];
+        YoyRoeValues = [];
+        HasYoyTrendChart = false;
+        HasYoyGrowthChart = false;
+        HasYoyMarginChart = false;
+        HasYoyCashChart = false;
+    }
+
+    /// <summary>左侧导航：切回单财报研读（右面板显示上一次的分析页签）。</summary>
+    [RelayCommand]
+    private void OpenFiling() => ActiveTab = HasAnalysis ? _lastFilingTab : string.Empty;
+
+    /// <summary>左侧导航：切到近 N 年环比主视图（右面板）。</summary>
+    [RelayCommand]
+    private void OpenYoy() => ActiveTab = "yoy";
+
+    [RelayCommand]
+    private void CloseYoy() => ActiveTab = HasAnalysis ? _lastFilingTab : string.Empty;
+
+    /// <summary>已解析财报改为抽屉模式，不再占用左侧空间。</summary>
+    [RelayCommand]
+    private void OpenHistoryDrawer() => IsHistoryDrawerOpen = true;
+
+    [RelayCommand]
+    private void CloseHistoryDrawer() => IsHistoryDrawerOpen = false;
+
+    [RelayCommand]
+    private async Task LoadFromDrawerAsync(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return;
+        await SelectHistoryAsync(id).ConfigureAwait(true);
+        if (_currentRecordId == id)
+        {
+            IsHistoryDrawerOpen = false;
+            ActiveTab = HasAnalysis ? _lastFilingTab : string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenYoyDetail()
+    {
+        if (HasYoy)
+            IsYoyDetailOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseYoyDetail() => IsYoyDetailOpen = false;
+
+    [RelayCommand]
+    private async Task AnalyzeYoyAsync()
+    {
+        if (IsYoyBusy)
+            return;
+        var code = NormalizeCode(YoyCode);
+        if (code.Length != 6)
+        {
+            YoyStatusText = "请输入 6 位 A 股代码（默认取当前解析财报的股票代码），例如 600519。";
+            return;
+        }
+
+        var years = FilingYoyAnalyzer.NormalizeYears(ParseInt(YoyYearsText, 5));
+        YoyYearsText = years.ToString(CultureInfo.InvariantCulture);
+        var version = ++_yoyVersion;
+        try
+        {
+            IsYoyBusy = true;
+            YoyStatusText = $"正在获取 {code} 最近 {years} 个年度的财报数据并计算环比…";
+            var series = await _data.GetFilingYearSeriesAsync(code, years).ConfigureAwait(true);
+            if (version != _yoyVersion)
+                return;
+            if (series.Source == "unavailable" || series.Rows.Count == 0)
+            {
+                ClearYoyResult();
+                YoyStatusText = string.IsNullOrWhiteSpace(series.Note)
+                    ? "年度财报数据获取失败（数据源不可用或超时），请稍后重试。"
+                    : series.Note;
+                ToastService.Warning("N 年环比未计算", YoyStatusText);
+                return;
+            }
+
+            var fallbackName = code == NormalizeCode(_analysis?.StockCode) ? _analysis?.StockName : null;
+            var analysis = FilingYoyAnalyzer.Analyze(series, years, fallbackName);
+            if (version != _yoyVersion)
+                return;
+            ApplyYoy(analysis);
+            try
+            {
+                var record = await _reports.SaveFilingYoyAsync(analysis).ConfigureAwait(true);
+                if (version == _yoyVersion)
+                    YoyStatusText = $"已按 {analysis.SourceLabel} 计算 {analysis.Rows.Count} 个年度环比，并生成报告「{record.Title}」。";
+                if (version == _yoyVersion)
+                    ToastService.Success("N 年环比计算完成", $"{analysis.Name}（{analysis.Code}）· {analysis.Rows.Count} 个年度 · 已生成报告");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write("filing yoy report save failed " + ex);
+                if (version == _yoyVersion)
+                    YoyStatusText = $"已按 {analysis.SourceLabel} 计算 {analysis.Rows.Count} 个年度环比（报告保存失败：{ex.Message}）。";
+                if (version == _yoyVersion)
+                    ToastService.Warning("N 年环比已计算，但报告保存失败", ex.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (version == _yoyVersion)
+            {
+                ClearYoyResult();
+                YoyStatusText = $"N 年环比计算失败：{ex.Message}";
+                AppLog.Write("filing yoy failed " + ex);
+                ToastService.Error("N 年环比计算失败", ex.Message);
+            }
+        }
+        finally
+        {
+            IsYoyBusy = false;
+        }
+    }
+
+    private void ApplyYoy(FilingYoyAnalysis a)
+    {
+        HasYoy = true;
+        var newest = a.Rows.FirstOrDefault();
+        var startYear = a.StartPeriod.Length >= 4 ? a.StartPeriod[..4] : a.StartPeriod;
+        var endYear = a.EndPeriod.Length >= 4 ? a.EndPeriod[..4] : a.EndPeriod;
+
+        YoyHeadline = $"{a.Name}（{a.Code}）· 近 {a.Years} 年年度环比";
+        YoyRangeText = $"{startYear}–{endYear} · {a.Rows.Count} 个年度";
+        YoySourceText = a.SourceLabel;
+        YoyVerdictText = a.Verdict;
+        YoyVerdictTone = a.VerdictTone switch
+        {
+            "good" => BadgeTone.Success,
+            "warn" => BadgeTone.Warning,
+            _ => BadgeTone.Info
+        };
+        YoySummary = a.Summary;
+        YoyRevenueCagrText = SignedPct(a.RevenueCagrPct);
+        YoyRevenueContext = $"区间累计 {SignedPct(a.RevenuePeriodChangePct)} · 最新环比 {SignedPct(newest?.RevenueYoyPct)}";
+        YoyProfitCagrText = SignedPct(a.NetProfitCagrPct);
+        YoyProfitContext = $"区间累计 {SignedPct(a.NetProfitPeriodChangePct)} · 最新环比 {SignedPct(newest?.NetProfitYoyPct)}";
+        YoyOcfCagrText = SignedPct(a.OperatingCashFlowCagrPct);
+        YoyOcfContext = $"区间累计 {SignedPct(a.OperatingCashFlowPeriodChangePct)} · 最新环比 {SignedPct(newest?.OperatingCashFlowYoyPct)}";
+
+        YoySizeRows.Clear();
+        foreach (var r in a.Rows)
+        {
+            YoySizeRows.Add(new DataGridRow(r.Year.ToString(CultureInfo.InvariantCulture))
+            {
+                { "year", r.Year.ToString(CultureInfo.InvariantCulture) },
+                { "revenue", YiText(r.TotalRevenue) },
+                { "revenueYoy", SignedPct(r.RevenueYoyPct) },
+                { "profit", YiText(r.AttributableNetProfit) },
+                { "profitYoy", SignedPct(r.NetProfitYoyPct) },
+                { "deducted", YiText(r.DeductedNetProfit) },
+                { "deductedYoy", SignedPct(r.DeductedNetProfitYoyPct) },
+                { "ocf", YiText(r.OperatingCashFlow) },
+                { "ocfYoy", SignedPct(r.OperatingCashFlowYoyPct) }
+            });
+        }
+
+        YoyBalanceRows.Clear();
+        foreach (var r in a.Rows)
+        {
+            YoyBalanceRows.Add(new DataGridRow($"{r.Year}-b")
+            {
+                { "year", r.Year.ToString(CultureInfo.InvariantCulture) },
+                { "assets", YiText(r.TotalAssets) },
+                { "assetsYoy", SignedPct(r.TotalAssetsYoyPct) },
+                { "equity", YiText(r.ParentEquity) },
+                { "equityYoy", SignedPct(r.ParentEquityYoyPct) },
+                { "money", YiText(r.MonetaryFunds) },
+                { "moneyYoy", SignedPct(r.MonetaryFundsYoyPct) },
+                { "inventory", YiText(r.Inventory) },
+                { "inventoryYoy", SignedPct(r.InventoryYoyPct) }
+            });
+        }
+
+        YoyQualityRows.Clear();
+        foreach (var r in a.Rows)
+        {
+            YoyQualityRows.Add(new DataGridRow($"{r.Year}-q")
+            {
+                { "year", r.Year.ToString(CultureInfo.InvariantCulture) },
+                { "gross", PctText(r.GrossMarginPct) },
+                { "grossChange", PointsText(r.GrossMarginChange) },
+                { "netMargin", PctText(r.NetMarginPct) },
+                { "roe", PctText(r.RoePct) },
+                { "debt", PctText(r.DebtRatioPct) },
+                { "quality", r.CashQuality is null ? "—" : r.CashQuality.Value.ToString("0.00", CultureInfo.InvariantCulture) },
+                { "eps", r.BasicEps is null ? "—" : r.BasicEps.Value.ToString("0.00", CultureInfo.InvariantCulture) }
+            });
+        }
+
+        BuildYoyCharts(a.Rows);
+    }
+
+    private void BuildYoyCharts(IReadOnlyList<FilingYoyRow> rows)
+    {
+        var asc = rows.OrderBy(r => r.Year).ToList();
+        YoyCategoryPoints = asc.Select(r => CategoryPoint(r.Year)).ToArray();
+
+        var hasRevenue = asc.Any(r => r.TotalRevenue is not null);
+        YoyRevenueValues = asc.Select(r => (r.TotalRevenue ?? 0) / 1e8).ToArray();
+        YoyProfitValues = asc.Select(r => (r.AttributableNetProfit ?? 0) / 1e8).ToArray();
+        YoyOcfValues = asc.Select(r => (r.OperatingCashFlow ?? 0) / 1e8).ToArray();
+        HasYoyTrendChart = asc.Count > 0 && (hasRevenue || asc.Any(r => r.AttributableNetProfit is not null));
+        HasYoyCashChart = asc.Any(r => r.OperatingCashFlow is not null || r.AttributableNetProfit is not null);
+
+        var growth = asc.Where(r => r.RevenueYoyPct is not null || r.NetProfitYoyPct is not null).ToList();
+        YoyGrowthCategoryPoints = growth.Select(r => CategoryPoint(r.Year)).ToArray();
+        YoyRevenueYoyValues = growth.Select(r => r.RevenueYoyPct ?? 0).ToArray();
+        YoyProfitYoyValues = growth.Select(r => r.NetProfitYoyPct ?? 0).ToArray();
+        HasYoyGrowthChart = growth.Count > 0;
+
+        YoyGrossValues = asc.Select(r => r.GrossMarginPct ?? 0).ToArray();
+        YoyNetMarginValues = asc.Select(r => r.NetMarginPct ?? 0).ToArray();
+        YoyRoeValues = asc.Select(r => r.RoePct ?? 0).ToArray();
+        HasYoyMarginChart = asc.Any(r => r.GrossMarginPct is not null || r.NetMarginPct is not null || r.RoePct is not null);
+    }
+
+    private static ChartPoint CategoryPoint(int year)
+    {
+        var text = year.ToString(CultureInfo.InvariantCulture);
+        return new ChartPoint(text, 0)
+        {
+            Key = text,
+            Label = $"{text} 年",
+            AxisLabel = text
+        };
+    }
+
+    private static string SignedPct(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string PointsText(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture);
+
+    private static string PctText(double? value) => value is null
+        ? "—"
+        : value.Value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string YiText(double? value) => value is null
+        ? "—"
+        : (value.Value / 1e8).ToString("N2", CultureInfo.InvariantCulture);
+
+    private static int ParseInt(string? text, int fallback)
+        => int.TryParse((text ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : fallback;
 
     private static string FormatYi(double? value, bool withUnit)
     {

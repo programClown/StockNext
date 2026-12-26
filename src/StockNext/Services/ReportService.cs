@@ -41,10 +41,22 @@ public sealed class ReportService
         return await SaveAsync(title, summary, "filing", markdown, ct).ConfigureAwait(false);
     }
 
+    public async Task<ReportRecord> SaveFilingYoyAsync(FilingYoyAnalysis analysis, CancellationToken ct = default)
+    {
+        var (title, summary, markdown) = ReportBuilder.FilingYoyReport(analysis);
+        return await SaveAsync(title, summary, "filing", markdown, ct).ConfigureAwait(false);
+    }
+
     public async Task<ReportRecord> SaveTurtleAsync(TurtleAnalysis analysis, CancellationToken ct = default)
     {
         var (title, summary, markdown) = ReportBuilder.TurtleReport(analysis);
         return await SaveAsync(title, summary, "turtle", markdown, ct).ConfigureAwait(false);
+    }
+
+    public async Task<ReportRecord> SaveProfileAsync(ProfileAnalysis analysis, CancellationToken ct = default)
+    {
+        var (title, summary, markdown) = ReportBuilder.ProfileReport(analysis);
+        return await SaveAsync(title, summary, "profile", markdown, ct).ConfigureAwait(false);
     }
 
     public async Task<ReportRecord> SaveAsync(string title, string summary, string kind, string markdown,

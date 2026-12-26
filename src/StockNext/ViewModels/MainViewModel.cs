@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Reflection;
 using Avalonia.Threading;
@@ -37,7 +38,9 @@ public partial class MainViewModel : ObservableObject
         ScriptsViewModel scripts,
         SettingsViewModel settings,
         FilingViewModel filing,
-        TurtleViewModel turtle)
+        TurtleViewModel turtle,
+        ProfileViewModel profile,
+        MoneyFlowViewModel flow)
     {
         _data = data;
         _config = config;
@@ -52,6 +55,8 @@ public partial class MainViewModel : ObservableObject
         Settings = settings;
         Filing = filing;
         Turtle = turtle;
+        Profile = profile;
+        Flow = flow;
 
         Ai.PlanRequested += async (_, plan) =>
         {
@@ -83,10 +88,12 @@ public partial class MainViewModel : ObservableObject
     public SettingsViewModel Settings { get; }
     public FilingViewModel Filing { get; }
     public TurtleViewModel Turtle { get; }
+    public ProfileViewModel Profile { get; }
+    public MoneyFlowViewModel Flow { get; }
     public ReportService Reports { get; }
 
     public static string VersionText =>
-        $"StockNext v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0"}";
+        $"StockNext v{Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.9.0"}";
 
     [ObservableProperty] private string _sidebarSelectedKey = "dashboard";
     [ObservableProperty] private bool _isDashboardPage = true;
@@ -97,17 +104,45 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isReportsPage;
     [ObservableProperty] private bool _isFilingPage;
     [ObservableProperty] private bool _isTurtlePage;
+    [ObservableProperty] private bool _isProfilePage;
+    [ObservableProperty] private bool _isFlowPage;
     [ObservableProperty] private bool _isScriptsPage;
     [ObservableProperty] private bool _isSettingsPage;
-    [ObservableProperty] private string _dataSourceCaption = "数据 · 演示";
+    [ObservableProperty] private string _dataSourceCaption = "数据 · 未就绪";
     [ObservableProperty] private string _pythonCaption = "Python · 检测中";
     [ObservableProperty] private bool _isPageBusy;
     [ObservableProperty] private string _pageLoadingText = "正在加载…";
     [ObservableProperty] private bool _isDarkTheme = StockPalette.IsDark;
+    [ObservableProperty] private bool _isHelpOpen;
+    [ObservableProperty] private string _helpTitle = string.Empty;
+    [ObservableProperty] private string _helpSummary = string.Empty;
+
+    public ObservableCollection<HelpSection> HelpSections { get; } = [];
+
+    /// <summary>侧栏每行的使用说明按钮：按页面 Key 弹出对应说明。</summary>
+    [RelayCommand]
+    private void ShowPageHelp(string? key)
+    {
+        var help = PageHelpCatalog.Get(string.IsNullOrWhiteSpace(key) ? _currentPageKey : key);
+        HelpTitle = $"{help.PageName} · 使用说明";
+        HelpSummary = help.Summary;
+        HelpSections.Clear();
+        foreach (var section in help.Sections)
+            HelpSections.Add(section);
+        IsHelpOpen = true;
+    }
+
+    [RelayCommand]
+    private void ClosePageHelp() => IsHelpOpen = false;
 
     /// <summary>标题栏右侧的主题按钮：透明无边框，深色显示太阳、浅色显示月亮。</summary>
     [RelayCommand]
-    private void ToggleTheme() => ApplyThemeFromSwitcher(!StockPalette.IsDark);
+    private void ToggleTheme()
+    {
+        var dark = !StockPalette.IsDark;
+        ApplyThemeFromSwitcher(dark);
+        ToastService.Info(dark ? "已切换为深色主题" : "已切换为浅色主题");
+    }
 
     [RelayCommand]
     private async Task NavigateAsync(string? key)
@@ -133,6 +168,8 @@ public partial class MainViewModel : ObservableObject
         var cts = new CancellationTokenSource();
         _navCts = cts;
         var version = ++_navVersion;
+        if (_currentPageKey == "flow" && key != "flow")
+            Flow.Deactivate();
         _currentPageKey = key;
 
         // 先切页面与选中态，让侧栏立即响应。
@@ -145,6 +182,8 @@ public partial class MainViewModel : ObservableObject
         IsReportsPage = key == "reports";
         IsFilingPage = key == "filing";
         IsTurtlePage = key == "turtle";
+        IsProfilePage = key == "profile";
+        IsFlowPage = key == "flow";
         IsScriptsPage = key == "scripts";
         IsSettingsPage = key == "settings";
 
@@ -152,6 +191,13 @@ public partial class MainViewModel : ObservableObject
         {
             IsPageBusy = false;
             RefreshStatus();
+            // 回到这些页面时重新拉实时数据，不复用旧结果。
+            if (key == "dashboard")
+                _ = Dashboard.RefreshCommand.ExecuteAsync(null);
+            else if (key == "sector")
+                _ = Sector.RefreshCommand.ExecuteAsync(null);
+            else if (key == "flow")
+                _ = Flow.ActivateAsync();
             return;
         }
 
@@ -200,6 +246,8 @@ public partial class MainViewModel : ObservableObject
         "reports" => ReportsPage.ActivateAsync(ct),
         "filing" => Filing.ActivateAsync(ct),
         "turtle" => Turtle.ActivateAsync(ct),
+        "profile" => Profile.ActivateAsync(ct),
+        "flow" => Flow.ActivateAsync(ct),
         "scripts" => Scripts.ActivateAsync(ct),
         "settings" => Settings.ActivateAsync(ct),
         _ => Task.CompletedTask
@@ -215,6 +263,8 @@ public partial class MainViewModel : ObservableObject
         "reports" => "正在载入报告…",
         "filing" => "正在载入财报研读记录…",
         "turtle" => "正在载入海龟分析记录…",
+        "profile" => "正在载入个股档案记录…",
+        "flow" => "正在载入资金流向…",
         "scripts" => "正在检查 Python 环境…",
         "settings" => "正在载入设置…",
         _ => "正在加载…"
@@ -243,9 +293,7 @@ public partial class MainViewModel : ObservableObject
             : status.PythonFound ? "Python · 未初始化"
             : "Python · 未检测";
 
-        DataSourceCaption = _config.Current.DataMode == "demo"
-            ? "数据 · 演示"
-            : status.IsReady ? "数据 · 实时" : "数据 · 演示回退";
+        DataSourceCaption = status.IsReady ? "数据 · 实时" : "数据 · 未就绪";
     }
 
     private async Task SaveThemeAsync(AppConfig config)
